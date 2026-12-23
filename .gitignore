@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+
+# 数据与产物（保留目录结构，不提交内容）
+data/raw/*
+data/processed/*
+data/external/*
+!data/**/.gitkeep
+outputs/*
+!outputs/.gitkeep
+
+# 编辑器/系统
+.idea/
+.vscode/
+.DS_Store

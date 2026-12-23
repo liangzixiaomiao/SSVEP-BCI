@@ -1,0 +1,164 @@
+{
+  "dataset": "benchmark_ssvep",
+  "base_url": "https://bci.med.tsinghua.edu.cn/upload/yijun/",
+  "files": {
+    "Readme.txt": {
+      "size": 2976,
+      "sha256": "3bf106f1901a2ce2c7c309fee948eb13a692597a00e23cbc8d8b9ae170988e69"
+    },
+    "Sub_info.txt": {
+      "size": 2763,
+      "sha256": "5b5e833c438a169aca86cbabb99d0509ff3b1ca1d9c7de04ab54874a089a2d17"
+    },
+    "64-channels.loc": {
+      "size": 1982,
+      "sha256": "da8c1d84451930234392b9283fccffb7994d69ed97bb452c6927613bb33c3ab0"
+    },
+    "Freq_Phase.mat": {
+      "size": 366,
+      "sha256": "6059f712688ec9e5df0beace9244dc0a4b03c418dacdef86bac50cf2b95f71b5"
+    },
+    "S1.mat.7z": {
+      "size": 105644644,
+      "sha256": "2e72ca82202ad82268c45a204cc19ae9df6e4866c62b4ecd1e2a367ec14f601e"
+    },
+    "S2.mat.7z": {
+      "size": 105466798,
+      "sha256": "119811b9d12f6fb865b4e9436f688208344405282d9621a1691349972f0f73fa"
+    },
+    "S3.mat.7z": {
+      "size": 105557028,
+      "sha256": "3c6addba14c5515f60d2efa8d2c7449f3f6a25fba735bb7d3861cd3187504e83"
+    },
+    "S4.mat.7z": {
+      "size": 104763397,
+      "sha256": "6ba7ae965ac5f1c3df08c5e1497c3f48f03deb112078521d580ee484d3d714a6"
+    },
+    "S5.mat.7z": {
+      "size": 105723352,
+      "sha256": "120e6b5f7822095484730f0c180cea2c71503f4fa0bf47003d14db5c1b524566"
+    },
+    "S6.mat.7z": {
+      "size": 105800531,
+      "sha256": "8ed4971187a07b6223cc1f0739bd5bbe6501b15ad231cc0597debba4a423cd3f"
+    },
+    "S7.mat.7z": {
+      "size": 105097049,
+      "sha256": "dea154a7b4a025ae645bf812cda77db3709e713813aefabc8babe029c87aa28e"
+    },
+    "S8.mat.7z": {
+      "size": 105615751,
+      "sha256": "e8eec0350ee02d6d5f8db44c316be16ad839db728446de077f263fad1ee57ab4"
+    },
+    "S9.mat.7z": {
+      "size": 105499782,
+      "sha256": "45ec6d9798b5dab85c3a4953f393d6d762e95eac44bf1b981947b7449e0ae4f8"
+    },
+    "S10.mat.7z": {
+      "size": 105637185,
+      "sha256": "a21e8caa427d99405bcca8da58f174dd26872958afcb2b3f7c04e6c2ec2f2b18"
+    },
+    "S11.mat.7z": {
+      "size": 107006627,
+      "sha256": "a2c70968f10292ca66cea826e773c3e3572c1aae7e2c00227f8e322245ce6929"
+    },
+    "S12.mat.7z": {
+      "size": 104816989,
+      "sha256": "59d6e8aa6623039ad486a69e56cca9ef6d9a58872c80ee8652935011b38bea0f"
+    },
+    "S13.mat.7z": {
+      "size": 105876715,
+      "sha256": "0b927e61ccfdaea86bee58ed65fb09009ce78ce81ba71a75f6bbac31dc7e33f7"
+    },
+    "S14.mat.7z": {
+      "size": 105616200,
+      "sha256": "466f52b7eb37042d8970690f3801aceccead00539cfde1c2e1d9e6d239e5ef43"
+    },
+    "S15.mat.7z": {
+      "size": 104523797,
+      "sha256": "a38ed9908c7d139cfc2ff7a07858a6e442eada02dfa2188e222ef2e4dcaa9b75"
+    },
+    "S16.mat.7z": {
+      "size": 105199466,
+      "sha256": "2bf93eb3229ebe25d4065e892f5f3be1d447e612c5707b3c5d7f2b3aba8e1d29"
+    },
+    "S17.mat.7z": {
+      "size": 105874313,
+      "sha256": "d2776bb79ed0f13bf1d7fb576351089d34e6245bad9f85cb220932b49d4aa02f"
+    },
+    "S18.mat.7z": {
+      "size": 105714169,
+      "sha256": "5a09b481424897f0dfef13cd373eacc89ef62c3727580b35d5a2e45dcdc57d9e"
+    },
+    "S19.mat.7z": {
+      "size": 105078797,
+      "sha256": "443b867d933c03ed7a799f3705ce09ea393c5d7cb6be79c1858e361b44b37f8d"
+    },
+    "S20.mat.7z": {
+      "size": 105631711,
+      "sha256": "4393d336d841b20d0e06875ec0dace2c9e2918e3ef066ab1860657bb11cad2e9"
+    },
+    "S21.mat.7z": {
+      "size": 105341410,
+      "sha256": "3e2ab753e8708398e940548e656253cae6531b2c6a2842c33fc3e5dcf8d373db"
+    },
+    "S22.mat.7z": {
+      "size": 105283854,
+      "sha256": "fda0f0963334f09175ea14b1683b1af542624bf37d0e1010d4ca9f2400a671b9"
+    },
+    "S23.mat.7z": {
+      "size": 105561088,
+      "sha256": "0b08a6c2562782654b072b935e6dc7248bfe221f2139e94b6afdf8c4c8a87c3f"
+    },
+    "S24.mat.7z": {
+      "size": 105877552,
+      "sha256": "c137d2c20aa8ed94b00f0adcf1cbd49441155ad37d871280028f1437415524a4"
+    },
+    "S25.mat.7z": {
+      "size": 106352651,
+      "sha256": "16e99d0eeb23a45b609b944a57faba9ee411fcf63c9ee3ebbc4451e8bcf47693"
+    },
+    "S26.mat.7z": {
+      "size": 106283199,
+      "sha256": "49385de18c85724d9b1aecfc51b18d2b2c250a9dcd69f95261b51fea7afe4392"
+    },
+    "S27.mat.7z": {
+      "size": 105402945,
+      "sha256": "0d4ad7b103b00d534f5fa4d0305df5f713feae08547ddf9da055f3a6499fc6fd"
+    },
+    "S28.mat.7z": {
+      "size": 105877901,
+      "sha256": "5edbbb09f520eef44f3ac4afdcfcdbebc0f8eb2df68ac58bde87b1cbf9732453"
+    },
+    "S29.mat.7z": {
+      "size": 105223851,
+      "sha256": "32e2beac9a21a26e2f63c37d9a8dcfd2e052c9649009a44108e2ade4047888be"
+    },
+    "S30.mat.7z": {
+      "size": 105686590,
+      "sha256": "d9848153d502412ae0a3204e4b3b8087bd9a03dac24c5d8c68e7374bdad1e556"
+    },
+    "S31.mat.7z": {
+      "size": 105767167,
+      "sha256": "c68e7e18422fa24700ffd1b02d0c062c10d4e2cf6711509507aad37d3dd9b239"
+    },
+    "S32.mat.7z": {
+      "size": 105078041,
+      "sha256": "93a17de4989ad4e42823236a24338ca8b3a44e1e688a7c0f9b378208dc69ebd0"
+    },
+    "S33.mat.7z": {
+      "size": 105899563,
+      "sha256": "cc1fd968bc8cda13374a93bfdf6caa04b3e178af6d822cb7873d46868cc23a12"
+    },
+    "S34.mat.7z": {
+      "size": 105655824,
+      "sha256": "6c92839da0cf5b8084d06cd33191bbf50a3f323c17fc9c1ce2f4a2644e02b03f"
+    },
+    "S35.mat.7z": {
+      "size": 105972630,
+      "sha256": "b4d821150a1f2eb808dec077ae6769ba0fd6bdb0077c94ea07c575240324de77"
+    }
+  },
+  "generated_at": "2026-12-23T08:39:06+00:00",
+  "n_subjects": 35
+}

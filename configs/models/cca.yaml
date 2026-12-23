@@ -1,0 +1,6 @@
+# CCA 基线：无需训练，用正弦参考信号做典型相关分析
+model:
+  name: cca
+  params:
+    n_harmonics: 5
+    reg: 1.0e-6

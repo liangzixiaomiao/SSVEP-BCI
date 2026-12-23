@@ -1,0 +1,56 @@
+/*
+Copyright (c) 2026 BUAA BHB. All rights reserved.
+
+文件功能: 英文字典片段——通道地形图（eeg_topomap.js）
+作者: Spoon
+*/
+
+export default {
+  topo: {
+    cardTitle: 'Channel Selection · 10-20 Standard Electrode Positions',
+    sub: 'Click electrodes to select channels and order; the order is used for waveform/export display',
+    apply: 'Apply',
+    loading: 'Status: Loading…',
+    refLabel: 'Reference channels (right-click)',
+    refAria: 'Reference electrodes',
+    workLabel: 'Working channels (left-click)',
+    workAria: 'Working channel order list, scroll for more',
+    presets: 'Presets',
+    noPresets: 'No presets yet',
+    presetsAria: 'Preset list',
+    saveLabel: 'Save as local preset',
+    presetPlaceholder: 'e.g. posterior-8-CH',
+    save: 'Save',
+    delete: 'Delete',
+    subHint: 'Left-click to select working channels and their order | Right-click to select the reference channel',
+    statusMsg: 'Status: {msg}',
+    statusApplied: 'Status: Applied to system',
+    statusSelectChannels: 'Status: Please select electrode channels',
+    statusChannelCountError: 'Status: Unexpected electrode channel count',
+    statusSelectRef: 'Status: Please select a reference channel',
+    statusModeUnsupported: 'Status: {mode}-CH electrode set is ready, but applying is not yet available on the acquisition pipeline',
+    statusReady: 'Status: Ready. Please click "Apply"',
+    modeOption: '{mode}-CH',
+    presetPrompt: 'Select a preset',
+    presetLocalOption: '[Custom {n}] {name}',
+    presetLocalBadge: 'Custom {n}',
+    presetBuiltinOption: '[Built-in] {name}',
+    presetBuiltinBadge: 'Built-in',
+    presetNameHeadband: 'BHB-EEG Headband Set',
+    presetNameCap: 'BHB-EEG Cap Set',
+    applyDisabledTip: '{mode}-CH acquisition pipeline is not yet available',
+    errSaveSelection: 'Failed to save selection: {msg}',
+    errLoadFailed: 'Failed to load channel configuration: {msg}',
+    errPresetNameRequired: 'Save failed: please enter a preset name',
+    errPresetIncomplete: 'Save failed: select all {mode} channels before saving',
+    errPresetRefRequired: 'Save failed: select a reference electrode before saving',
+    errPresetSaveFailed: 'Failed to save preset: {msg}',
+    errPresetDeleteBuiltin: 'Only local presets can be deleted',
+    errPresetDeleteFailed: 'Failed to delete preset: {msg}',
+    errApplyUnsupported: 'Apply failed: {mode}-CH acquisition pipeline is not yet available',
+    errApplyIncomplete: 'Apply failed: select all {mode} channels, then click Apply',
+    errApplyRefRequired: 'Apply failed: select a reference electrode, then click Apply',
+    errApplyFailed: 'Apply failed',
+    errApplyFailedMsg: 'Apply failed: {msg}',
+  },
+};

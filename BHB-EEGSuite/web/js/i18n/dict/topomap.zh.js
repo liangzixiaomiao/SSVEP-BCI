@@ -1,0 +1,56 @@
+/*
+Copyright (c) 2026 BUAA BHB. All rights reserved.
+
+文件功能: 中文字典片段——通道地形图（eeg_topomap.js）
+作者: Spoon
+*/
+
+export default {
+  topo: {
+    cardTitle: '通道选择 · 10-20 标准电极位置',
+    sub: '点击电极选择通道与顺序；顺序用于波形/导出显示',
+    apply: '应用到系统',
+    loading: '状态：加载中…',
+    refLabel: '参考通道（右键点选）',
+    refAria: '参考电极',
+    workLabel: '工作通道（左键点选）',
+    workAria: '工作通道排序列表，可滚动查看更多',
+    presets: '常用组合',
+    noPresets: '暂无常用组合',
+    presetsAria: '常用组合列表',
+    saveLabel: '保存为本机常用',
+    presetPlaceholder: '例如：后部8通道',
+    save: '保存组合',
+    delete: '删除组合',
+    subHint: '左键点击选择工作通道与顺序 | 右键点击选择参考通道',
+    statusMsg: '状态：{msg}',
+    statusApplied: '状态：已应用到系统',
+    statusSelectChannels: '状态：请选择电极通道',
+    statusChannelCountError: '状态：电极通道数异常',
+    statusSelectRef: '状态：请选择参考通道',
+    statusModeUnsupported: '状态：{mode}通道电极组合已就绪，采集链路暂未开放应用',
+    statusReady: '状态：已就绪，请点击“应用到系统”',
+    modeOption: '{mode}通道',
+    presetPrompt: '请选择常用组合',
+    presetLocalOption: '【自定义{n}】{name}',
+    presetLocalBadge: '自定义{n}',
+    presetBuiltinOption: '【内置预设】{name}',
+    presetBuiltinBadge: '内置预设',
+    presetNameHeadband: 'BHB-脑电头环组合',
+    presetNameCap: 'BHB-脑电帽组合',
+    applyDisabledTip: '{mode}通道采集链路暂未开放',
+    errSaveSelection: '保存选择失败：{msg}',
+    errLoadFailed: '加载通道配置失败：{msg}',
+    errPresetNameRequired: '保存失败：请输入常用组合名称',
+    errPresetIncomplete: '保存失败：请先选择满 {mode} 个通道再保存',
+    errPresetRefRequired: '保存失败：请先选择参考电极再保存',
+    errPresetSaveFailed: '保存常用组合失败：{msg}',
+    errPresetDeleteBuiltin: '只能删除“本机”常用组合',
+    errPresetDeleteFailed: '删除常用组合失败：{msg}',
+    errApplyUnsupported: '应用失败：{mode}通道采集链路暂未开放',
+    errApplyIncomplete: '应用失败：请先选择满 {mode} 个通道，再点击“应用到系统”',
+    errApplyRefRequired: '应用失败：请先选择参考电极，再点击“应用到系统”',
+    errApplyFailed: '应用失败',
+    errApplyFailedMsg: '应用失败：{msg}',
+  },
+};

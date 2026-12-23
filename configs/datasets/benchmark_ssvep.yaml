@@ -1,0 +1,35 @@
+# 公开 Benchmark SSVEP 数据集（Wang et al. 2017）参数片段
+#
+# 事实：35 名被试 / 40 类（8.0–15.8 Hz，步长 0.2 Hz）/ 250 Hz / 64 导联 /
+#       每被试 6 block × 40 试次 = 240 试次，单试次 6 s（刺激前 0.5 s + 刺激 5 s + 后 0.5 s）
+# 获取：python scripts/download_benchmark.py --subjects all
+#       （校验清单 configs/datasets/benchmark_ssvep_manifest.json；数据落在 data/raw/benchmark，不入库）
+# 用法：python -m ssvep evaluate --config configs/datasets/benchmark_ssvep.yaml --model cca
+#
+# 注意：本文件是“片段”，通过 include 继承 configs/default.yaml 的其余默认值，
+# 只覆盖下面出现的字段（dataset 段因 name 不同会整段替换，避免残留合成数据参数）。
+include: ../default.yaml
+
+dataset:
+  name: benchmark
+  params:
+    root: data/raw/benchmark
+    subjects: null            # null=全部；或 [1, 2, 3] / 1-5 需在适配器参数里用列表
+    channels: occipital9      # null=64 导联；occipital6 / occipital9 / 显式通道名列表
+    freqs: null               # null=40 类；或 [8, 10, 12, 15] 取 4 类做小车演示
+    prestim_seconds: 0.5      # 发布版每试次刺激前时长，用于从分段矩阵推算 onset
+    srate: 250.0
+    verify: true
+
+preprocess:
+  notch_hz: 50.0
+  bandpass_hz: [6.0, 90.0]
+  tmin: 0.14                  # 跳过视觉潜伏期
+  tmax: 2.14                  # 2 s 解码窗口（刺激共 5 s，窗口完全落在刺激期内）
+
+evaluation:
+  split: block                # 被试内按 block 留出，整块不拆分（多被试时按 subject+block 组合分组）
+  n_folds: 6                  # 与 6 个 block 对齐
+  training_scope: per_subject # EEGNet/TRCA 在折内按被试分别训练，不跨被试池化
+  trial_seconds: 2.0          # ITR 计算使用实际解码时长
+  calibration: null

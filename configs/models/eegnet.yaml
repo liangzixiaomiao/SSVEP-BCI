@@ -1,0 +1,24 @@
+# EEGNet：轻量卷积网络，需要安装可选依赖 torch
+#
+# 本阶段的定位是“可运行的深度学习对照”，不是刷分模型：
+# - 折内训练，验证集只从训练折内部再切 20%，早停按验证损失；
+# - 通道标准化统计量只从训练试次估计（fit 内部完成），不会用到测试折；
+# - `seed` 固定时每次 fit 都会重置随机数，保证同一份数据得到同样的权重。
+# 40 类 / 每被试 240 试次时，EEGNet 的数据量远低于其常规训练规模，
+# 结果通常会低于 FBCCA，这是数据量约束而非训练 bug（见 docs/model-evaluation.md）。
+model:
+  name: eegnet
+  params:
+    F1: 8
+    D: 2
+    F2: 16
+    kernel_length: 64
+    dropout: 0.25
+    epochs: 200
+    batch_size: 32
+    lr: 0.001
+    weight_decay: 0.0001
+    val_ratio: 0.2
+    patience: 25
+    min_epochs: 30        # 小样本验证集波动大，先跑满 min_epochs 再允许早停
+    seed: null            # null=沿用全局 seed（set_seed）；给定整数时每次 fit 重置 torch/numpy 随机数

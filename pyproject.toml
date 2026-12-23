@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ssvep-decoding"
+version = "0.1.0"
+description = "可复现的 SSVEP 脑电解码工程（数据→预处理→基线/深度学习→离线评估→实时闭环）"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# 按需安装，保持核心依赖精简
+deep = ["torch>=2.0"]
+lsl = ["pylsl>=1.16"]
+data = ["py7zr>=0.20"]        # 解压 Benchmark 数据集的 .7z 包
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+ssvep = "ssvep.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

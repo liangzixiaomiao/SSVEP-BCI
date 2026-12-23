@@ -1,0 +1,74 @@
+# 全局默认配置：所有模块只读取该文件合并后的结果，禁止在代码中硬编码超参
+seed: 42
+
+paths:
+  data_root: data          # 原始/处理后数据根目录
+  outputs: outputs         # 评估结果、日志、模型产物
+
+dataset:
+  name: synthetic          # 适配器名，真实数据接入时替换（见 docs/architecture.md）
+  params:
+    n_classes: 4
+    n_channels: 8
+    srate: 250.0
+    trial_seconds: 2.2     # 含视觉潜伏期余量，保证 [tmin, tmax] 窗口落在刺激期内
+    rest_seconds: 0.8
+    n_trials_per_class: 40
+    n_subjects: 1          # 合成数据被试数；>1 时用于验证 subject/loso 切分
+    snr_db: -18.0          # 单通道信噪比，用于合成数据难度控制
+    freq_start: 8.0        # 第一个刺激频率（Hz）
+    freq_step: 1.0         # 频率间隔（Hz）
+    seed: 42
+
+preprocess:
+  notch_hz: 50.0           # 工频陷波，0 表示关闭
+  bandpass_hz: [6.0, 90.0] # 带通范围（Hz），上限会自动收敛到 0.45*采样率
+  tmin: 0.14               # 相对刺激起始的截取起点（秒），跳过视觉潜伏期
+  tmax: 2.14               # 截取终点（秒）
+  detrend: true            # 逐试次去趋势
+  normalize: true          # 逐试次逐通道 z-score
+
+model:
+  name: fbcca
+  params:
+    n_harmonics: 5
+    n_bands: 5
+    low_start: 6.0
+    band_width: 8.0
+    high: 90.0
+    weight_a: 1.25
+    weight_b: 0.25
+
+evaluation:
+  split: block             # block（被试内按块）| subject（按被试 k 折）| loso（留一被试）
+  n_folds: 4               # 按试次时间顺序分块交叉验证
+  training_scope: per_subject  # 需训练模型：per_subject（折内按被试分别训练）| pooled（合并训练）
+  trial_seconds: null      # null 表示用 epoch 时长算 ITR
+  calibration: null        # 小样本：{"n_per_class": 5, "seed": 42}；null 表示用全部训练折
+
+realtime:
+  source: replay           # replay（离线回放，默认）| lsl（需硬件）
+  window_seconds: 1.4      # 解码窗口
+  step_seconds: 0.2        # 采集块长 / 窗口滑动步长
+  trial_seconds: 2.2       # 单次刺激时长，null 表示用下一个事件截断
+  max_windows_per_trial: 8 # 单试次内最多解码窗口数
+  confidence_threshold: 0.0  # 低于该置信度不参与防抖投票（0 表示全部参与）
+  replay:
+    buffer_seconds: 30.0   # 环形缓冲容量，必须大于解码窗口
+    pace: true             # 按真实时间节奏回放（模拟在线采集）
+    speed: 1.0             # 回放倍速，1.0 = 实时
+  safety:
+    enabled: true
+    timeout_seconds: 2.0   # 距上一条指令超过该时长 -> 停车
+    low_confidence: 0.27   # 4 类时随机水平为 0.25，此处略高于随机
+    low_conf_patience: 3   # 连续 N 个低置信窗口 -> 停车
+    stop_intent: stop
+  debounce:
+    window: 5              # 多数投票滑窗长度
+    min_votes: 4           # 触发指令所需票数
+    cooldown_seconds: 1.5  # 相同指令最小间隔
+
+control:
+  mapping: [forward, left, right, stop]   # 类别下标 -> 指令
+  gateway: log             # log | mock（本阶段禁用真实串口下发）
+  log_echo: true           # 是否逐条打印指令

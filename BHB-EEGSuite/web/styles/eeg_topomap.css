@@ -1,0 +1,573 @@
+/*
+Copyright (c) 2026 BUAA BHB. All rights reserved.
+
+文件功能: 设备页通道选择地形图样式（10-20电极按钮、选中态与顺序列表）
+作者: Spoon
+*/
+
+.device-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+}
+
+.device-right .card {
+  min-height: 0;
+}
+
+.topomap-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.topomap-card .card-body {
+  flex: 1;
+  min-height: 0;
+}
+
+.topomap-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 6fr) minmax(380px, 4fr);
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+}
+
+#page-impedance .card-body.card-body--fill > .topomap-layout {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.topomap-canvas {
+  border: 1px solid rgba(120, 170, 210, 0.14);
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.10);
+  height: 100%;
+  min-height: 320px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 14px;
+  overflow: hidden;
+}
+
+[data-theme="light"] .topomap-canvas {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.topomap-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.device-list.preset-list {
+  --device-list-pad: 8px;
+  --device-list-gap: 6px;
+  --device-list-item-height: 46px;
+  height: calc(
+    var(--device-list-border) * 2
+    + var(--device-list-pad) * 2
+    + var(--device-list-gap)
+    + var(--device-list-item-height) * 2
+  );
+}
+
+.device-list.preset-list .device-list__item {
+  padding: 8px 12px;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 9px;
+}
+
+.device-list.preset-list .device-list__marker {
+  width: 18px;
+  height: 18px;
+}
+
+.device-list.preset-list .device-list__name {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.device-list.preset-list .device-list__badge {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+#page-impedance .topomap-side {
+  overflow: hidden;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+#page-impedance .topomap-side .field {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#ch-selected-field {
+  flex: 1;
+  min-height: 0;
+}
+
+.topomap-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.topomap-svg svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.chip-list {
+  --ch-chip-row-h: 44px;
+  --ch-chip-gap: 8px;
+  --ch-chip-padding-y: 8px;
+  --ch-chip-padding-x: 10px;
+  --ch-chip-left-gap: 10px;
+  --ch-chip-font-size: 14px;
+  --ch-chip-index-size: 22px;
+  --ch-chip-index-font-size: 12px;
+  display: grid;
+  grid-template-columns: repeat(var(--ch-selected-cols, 2), minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--ch-chip-row-h), auto);
+  gap: var(--ch-chip-gap);
+  flex: 1;
+  min-height: calc(var(--ch-selected-rows, 4) * var(--ch-chip-row-h) + (var(--ch-selected-rows, 4) - 1) * var(--ch-chip-gap));
+  max-height: calc(var(--ch-selected-rows, 4) * var(--ch-chip-row-h) + (var(--ch-selected-rows, 4) - 1) * var(--ch-chip-gap));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-left: 6px;
+  padding-right: 6px;
+  align-content: start;
+}
+
+.chip-list--scrollable {
+  overflow-y: scroll;
+}
+
+.chip-list--dense {
+  --ch-chip-padding-y: 6px;
+  --ch-chip-padding-x: 8px;
+  --ch-chip-left-gap: 8px;
+  --ch-chip-font-size: 13px;
+  --ch-chip-index-size: 20px;
+  --ch-chip-index-font-size: 11px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-chip-gap, 8px);
+  padding: var(--ch-chip-padding-y, 8px) var(--ch-chip-padding-x, 10px);
+  border-radius: var(--radius);
+  border: 1px solid rgba(120, 170, 210, 0.16);
+  background: rgba(0, 0, 0, 0.10);
+  width: 100%;
+  min-width: 0;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+[data-theme="light"] .chip {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.chip-left {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-chip-left-gap, 10px);
+  min-width: 0;
+}
+
+.chip-handle {
+  width: 16px;
+  text-align: center;
+  color: rgba(233, 238, 246, 0.65);
+  cursor: grab;
+  user-select: none;
+}
+
+[data-theme="light"] .chip-handle {
+  color: rgba(12, 18, 28, 0.55);
+}
+
+.chip.dragging {
+  opacity: 0.55;
+}
+
+.chip.drag-hidden {
+  display: none;
+}
+
+.chip.chip-placeholder {
+  border: 2px dashed rgba(var(--accent-rgb), 0.62);
+  background: rgba(var(--accent-rgb), 0.06);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.08) inset;
+  animation: chipPlaceholderPop 120ms ease-out;
+}
+
+[data-theme="light"] .chip.chip-placeholder {
+  border: 2px dashed rgba(12, 18, 28, 0.45);
+  background: rgba(12, 18, 28, 0.05);
+  box-shadow: 0 0 0 1px rgba(12, 18, 28, 0.08) inset;
+}
+
+@keyframes chipPlaceholderPop {
+  from { opacity: 0.2; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.chip.chip-drag-preview {
+  border-color: rgba(var(--accent-rgb), 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.chip.drop-target {
+  border-color: rgba(var(--accent-rgb), 0.55);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.10) inset;
+}
+
+.chip-index {
+  width: var(--ch-chip-index-size, 22px);
+  height: var(--ch-chip-index-size, 22px);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: var(--ch-chip-index-font-size, 12px);
+  color: rgba(236, 242, 255, 0.96);
+  background: rgba(var(--accent-rgb), 0.85);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.18) inset;
+}
+
+[data-theme="light"] .chip-index {
+  color: rgba(255, 255, 255, 0.96);
+  background: var(--accent-text, #09658f);
+  box-shadow: 0 0 0 1px rgba(9, 101, 143, 0.16) inset;
+}
+
+.chip.chip-ref .chip-index {
+  color: rgba(236, 242, 255, 0.96);
+  background: rgba(47, 229, 139, 0.82);
+  box-shadow: 0 0 0 1px rgba(47, 229, 139, 0.18) inset;
+}
+
+[data-theme="light"] .chip.chip-ref .chip-index {
+  color: rgba(255, 255, 255, 0.96);
+  background: var(--good-text, #087a55);
+  box-shadow: 0 0 0 1px rgba(8, 122, 85, 0.16) inset;
+}
+
+.chip-name {
+  font-weight: 800;
+  font-size: var(--ch-chip-font-size, 14px);
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.ref-pills {
+  --ch-chip-row-h: 44px;
+  --ch-chip-gap: 8px;
+  --ch-chip-padding-y: 8px;
+  --ch-chip-padding-x: 10px;
+  --ch-chip-left-gap: 10px;
+  --ch-chip-font-size: 14px;
+  --ch-chip-index-size: 22px;
+  --ch-chip-index-font-size: 12px;
+  display: grid;
+  grid-template-columns: repeat(var(--ch-selected-cols, 2), minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--ch-chip-row-h, 44px), auto);
+  gap: var(--ch-chip-gap, 8px);
+  align-content: start;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.chip.chip-ref {
+  min-height: 44px;
+}
+
+.chip.chip-ref.chip-ref-empty {
+  border: 2px dashed rgba(120, 170, 210, 0.30);
+  background: rgba(0, 0, 0, 0.00);
+  box-shadow: none;
+}
+
+[data-theme="light"] .chip.chip-ref.chip-ref-empty {
+  border: 2px dashed rgba(12, 18, 28, 0.28);
+  background: rgba(255, 255, 255, 0.70);
+}
+
+.chip.chip-work-empty {
+  border: 2px dashed rgba(120, 170, 210, 0.30);
+  background: rgba(0, 0, 0, 0.00);
+  box-shadow: none;
+  pointer-events: none;
+}
+
+[data-theme="light"] .chip.chip-work-empty {
+  border: 2px dashed rgba(12, 18, 28, 0.28);
+  background: rgba(255, 255, 255, 0.70);
+}
+
+.chip.chip-ref.armed {
+  border-color: rgba(120, 170, 210, 0.16);
+  box-shadow: none;
+}
+
+[data-theme="light"] .chip.chip-ref.armed {
+  border-color: rgba(120, 170, 210, 0.16);
+  box-shadow: none;
+}
+
+.chip-handle.chip-handle-spacer {
+  cursor: default;
+}
+
+.mini-btn {
+  appearance: none;
+  border: 1px solid rgba(120, 170, 210, 0.16);
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.06);
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 12px;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.mini-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(var(--accent-rgb), 0.38);
+}
+
+.mini-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.mini-btn.danger {
+  border-color: rgba(255, 77, 109, 0.25);
+}
+
+.mini-btn.danger:hover {
+  border-color: rgba(255, 77, 109, 0.55);
+}
+
+.topomap-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.topomap-badge {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  min-height: 44px;
+  border: 1px solid rgba(140, 170, 210, 0.16);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.00) 72%),
+    rgba(0, 0, 0, 0.14);
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.topomap-badge.warn {
+  border-color: rgba(255, 77, 109, 0.28);
+  background: rgba(255, 77, 109, 0.10);
+  box-shadow: 0 0 0 1px rgba(255, 77, 109, 0.08) inset;
+}
+
+.topomap-badge.ok {
+  border-color: rgba(47, 229, 139, 0.26);
+  background: rgba(47, 229, 139, 0.10);
+  box-shadow: 0 0 0 1px rgba(47, 229, 139, 0.08) inset;
+}
+
+[data-theme="light"] .topomap-badge.warn {
+  border-color: rgba(255, 77, 109, 0.24);
+  background: rgba(255, 77, 109, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 77, 109, 0.06) inset;
+}
+
+[data-theme="light"] .topomap-badge.ok {
+  border-color: rgba(47, 229, 139, 0.22);
+  background: rgba(47, 229, 139, 0.08);
+  box-shadow: 0 0 0 1px rgba(47, 229, 139, 0.06) inset;
+}
+
+.topomap-badge-msg {
+  color: var(--bad);
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.topomap-badge-msg.ok {
+  color: var(--good);
+}
+
+[data-theme="light"] .topomap-badge-msg {
+  color: var(--bad-text, #b32647);
+}
+
+[data-theme="light"] .topomap-badge-msg.ok {
+  color: var(--good-text, #087a55);
+}
+
+.topomap-badge strong {
+  color: var(--text);
+}
+
+.topomap-svg text {
+  user-select: none;
+  pointer-events: none;
+}
+
+.electrode {
+  cursor: pointer;
+  transition: filter 140ms ease, opacity 140ms ease, transform 140ms ease;
+}
+
+.electrode:hover {
+  filter: drop-shadow(0 0 12px rgba(var(--accent-rgb), 0.30));
+  transform: translateY(-0.6px);
+}
+
+.electrode-circle {
+  stroke: rgba(236, 242, 255, 0.55);
+  stroke-width: 0.55;
+  fill: rgba(12, 18, 28, 0.18);
+}
+
+[data-theme="light"] .electrode-circle {
+  stroke: rgba(12, 18, 28, 0.50);
+  fill: rgba(255, 255, 255, 0.70);
+}
+
+.electrode-text {
+  fill: rgba(236, 242, 255, 0.92);
+}
+
+[data-theme="light"] .electrode-text {
+  fill: rgba(12, 18, 28, 0.88);
+}
+
+.electrode.selected .electrode-circle {
+  stroke: rgba(var(--accent-rgb), 0.95);
+  fill: rgba(var(--accent-rgb), 0.22);
+}
+
+.electrode.selected {
+  filter: drop-shadow(0 0 12px rgba(var(--accent-rgb), 0.34));
+  transform: none;
+}
+
+.electrode.selected:hover {
+  transform: none;
+}
+
+.electrode.ref-selected .electrode-circle {
+  stroke: rgba(47, 229, 139, 0.92);
+  fill: rgba(47, 229, 139, 0.20);
+}
+
+.electrode.ref-selected .electrode-text {
+  fill: rgba(47, 229, 139, 0.96);
+}
+
+[data-theme="light"] .electrode.ref-selected .electrode-text {
+  fill: var(--good-text, #087a55);
+}
+
+.electrode.ref-selected {
+  filter: drop-shadow(0 0 12px rgba(47, 229, 139, 0.34));
+  transform: none;
+}
+
+.electrode.ref-selected:hover {
+  filter: drop-shadow(0 0 12px rgba(47, 229, 139, 0.38));
+  transform: none;
+}
+
+.electrode.disabled {
+  cursor: pointer;
+  opacity: 0.45;
+  filter: none;
+  transform: none;
+}
+
+.electrode.disabled:hover {
+  filter: none;
+  transform: none;
+}
+
+.electrode.disabled.ref-selected {
+  opacity: 1;
+  cursor: default;
+}
+
+.electrode.disabled.ref-selected:hover {
+  filter: drop-shadow(0 0 12px rgba(47, 229, 139, 0.32));
+  transform: none;
+}
+
+.impedance-map .imp-electrode .electrode-circle {
+  transition: fill 140ms ease, stroke 140ms ease;
+}
+
+.impedance-map .imp-electrode.imp-good .electrode-circle {
+  fill: rgba(47, 229, 139, 0.20);
+  stroke: rgba(47, 229, 139, 0.62);
+}
+
+.impedance-map .imp-electrode.imp-warn .electrode-circle {
+  fill: rgba(255, 204, 102, 0.22);
+  stroke: rgba(255, 204, 102, 0.62);
+}
+
+.impedance-map .imp-electrode.imp-bad .electrode-circle {
+  fill: rgba(255, 77, 109, 0.22);
+  stroke: rgba(255, 77, 109, 0.62);
+}
+
+.impedance-map .imp-electrode.imp-unknown .electrode-circle {
+  fill: rgba(120, 170, 210, 0.10);
+  stroke: rgba(120, 170, 210, 0.30);
+}
+
+.impedance-map .imp-electrode.imp-selected {
+  filter: drop-shadow(0 0 12px rgba(var(--accent-rgb), 0.34));
+}

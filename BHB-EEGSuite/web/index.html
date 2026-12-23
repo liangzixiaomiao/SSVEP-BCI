@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<!--
+Copyright (c) 2026 BUAA BHB. All rights reserved.
+
+文件功能: Web 前端页面入口（设备选择 -> 模式选择 -> EEG 波形页面流）
+作者: Spoon
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#070b14">
+    <title>BHB EEGSuite</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="apple-touch-icon" href="logo.png" />
+    <script>
+        (() => {
+            try {
+                document.documentElement.dataset.theme = localStorage.getItem('bhb_theme') || 'dark';
+            } catch (_) {
+                document.documentElement.dataset.theme = 'dark';
+            }
+        })();
+    </script>
+    <!-- ECharts 本地内置，避免离线或受限网络环境导致波形无法渲染。 -->
+    <script src="vendor/echarts.min.js"></script>
+    <script>
+        // 仅在本地资源缺失时回退到 CDN，正常离线运行不依赖外网。
+        if (typeof window.echarts === 'undefined') {
+            document.write('<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"><\/script>');
+        }
+    </script>
+    <link rel="stylesheet" href="styles/app.css" />
+    <link rel="stylesheet" href="styles/polish.css" />
+    <link rel="stylesheet" href="styles/modules.css" />
+</head>
+<body>
+<div class="app">
+    <header class="app-header">
+        <div class="brand-panel">
+            <div class="brand-mark">
+                <img class="brand-logo" src="logo.png" alt="BHB Logo" />
+            </div>
+            <div class="brand-copy">
+                <div class="brand-kicker">
+                    <span>BRAIN</span>
+                    <span class="brand-kicker-separator" aria-hidden="true"></span>
+                    <span>COMPUTER</span>
+                    <span class="brand-kicker-separator" aria-hidden="true"></span>
+                    <span>INTERFACE</span>
+                </div>
+                <div class="brand-mainline">
+                    <div class="brand-name">
+                        <div class="brand-title">BHB EEGSuite</div>
+                    </div>
+                    <div class="brand-sub" id="brand-sub">v3.0.0</div>
+                </div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="badge plain conn-badge error" id="conn-badge" aria-live="polite">
+                <div class="badge-dot"></div>
+                <div id="conn-text" data-i18n="conn.idle">未连接</div>
+            </div>
+            <div class="header-nav segmented" role="navigation" data-i18n-aria="nav.main">
+                <button class="btn btn--sm btn--ghost seg-btn" id="nav-device" type="button" data-i18n-aria="nav.device" data-i18n-title="nav.device">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M12 2v20l5-5-10-10m5 5 5-5-5-5M7 17l5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span data-i18n="nav.deviceShort">设备</span>
+                </button>
+                <button class="btn btn--sm btn--ghost seg-btn" id="nav-mode" type="button" data-i18n-aria="nav.mode">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <rect x="4" y="4" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                        <rect x="14" y="4" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                        <rect x="4" y="14" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                        <rect x="14" y="14" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+                    </svg>
+                    <span data-i18n="nav.modeShort">模式</span>
+                </button>
+            </div>
+            <button class="btn btn--sm btn--icon btn--ghost btn--tint" id="theme-toggle"></button>
+            <button class="btn btn--sm btn--icon btn--ghost btn--tint" id="lang-toggle" type="button"></button>
+            <button class="btn btn--sm btn--icon btn--danger btn--power" id="app-power" type="button" data-i18n-aria="power.aria">
+                <svg class="power-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M12 3v7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M7.05 5.82a8 8 0 1 0 9.9 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <div class="app-body">
+        <section class="page" id="page-device" data-i18n-attr="pageTitle:page.device.title,pageDesc:page.device.desc" data-page-title="设备准备" data-page-desc="完成设备扫描、通道配置与参考电极设置">
+            <div class="page-grid">
+                <div class="card">
+                    <div class="card-header" data-kicker="01 / DEVICE DISCOVERY">
+                        <div>
+                            <div class="card-title" data-i18n="device.cardTitle">选择蓝牙设备</div>
+                            <div class="card-sub" data-i18n="device.cardSub">扫描后直接选择目标设备，再建立连接</div>
+                        </div>
+                        <button class="btn btn--primary" id="btn-scan" data-i18n="device.scan">扫描</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="stack">
+                            <div class="status-box" id="device-status" aria-live="polite">状态：未连接</div>
+                            <div class="field">
+                                <div class="label" data-i18n="device.listLabel">设备列表</div>
+                                <div class="device-list" id="device-select-shell">
+                                    <div class="device-list__empty" id="device-select-text">请先点击“扫描”</div>
+                                    <div class="device-list__items" id="device-select-menu" role="listbox" data-i18n-aria="device.listAria"></div>
+                                    <select id="device-select" class="custom-select__native" disabled tabindex="-1" aria-hidden="true">
+                                        <option value="" selected data-i18n="device.scanFirst">请先点击“扫描”</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <button class="btn btn--primary" id="btn-connect" data-i18n="device.connect">连接</button>
+                                <button class="btn btn--danger" id="btn-disconnect" data-i18n="device.disconnect">断开</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="device-right">
+                    <div class="card topomap-card" id="card-topomap">
+                        <div class="card-header" data-kicker="02 / CHANNEL MAPPING">
+                            <div>
+                                <div class="card-title" data-i18n="topo.cardTitle">通道选择 · 10-20 标准电极位置</div>
+                                <div class="card-sub" id="topomap-sub">点击电极选择通道与顺序；顺序用于波形/导出显示</div>
+                            </div>
+                            <div class="row">
+                                <select id="ch-mode-select" style="width: 120px;"></select>
+                                <button class="btn btn--primary" id="ch-apply" data-i18n="topo.apply">应用到系统</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="topomap-layout">
+                                <div class="topomap-canvas">
+                                    <div id="topomap-svg" class="topomap-svg"></div>
+                                </div>
+                                <div class="topomap-side">
+                                    <div class="status-box error" id="ch-count-badge" aria-live="polite">状态：加载中…</div>
+                                    <div class="field">
+                                        <div class="label" data-i18n="topo.refLabel">参考通道（右键点选）</div>
+                                        <div class="ref-pills" id="ch-ref-pills" role="group" data-i18n-aria="topo.refAria"></div>
+                                    </div>
+                                    <div class="field">
+                                        <div class="label" data-i18n="topo.workLabel">工作通道（左键点选）</div>
+                                        <div class="chip-list" id="ch-selected-list" tabindex="0" data-i18n-aria="topo.workAria"></div>
+                                    </div>
+                                    <div class="row">
+                                        <button class="btn btn--ghost" id="ch-clear" data-i18n="common.clear">清空</button>
+                                    </div>
+                                    <div class="field">
+                                        <div class="label" data-i18n="topo.presets">常用组合</div>
+                                        <div class="device-list preset-list" id="ch-preset-select-shell">
+                                            <div class="device-list__empty" id="ch-preset-select-empty">暂无常用组合</div>
+                                            <div class="device-list__items" id="ch-preset-select-menu" role="listbox" data-i18n-aria="topo.presetsAria"></div>
+                                            <select id="ch-preset-select" class="custom-select__native" tabindex="-1" aria-hidden="true"></select>
+                                        </div>
+                                    </div>
+                                    <div class="field">
+                                        <div class="label" data-i18n="topo.saveLabel">保存为本机常用</div>
+                                        <input id="ch-preset-name" data-i18n-placeholder="topo.presetPlaceholder" placeholder="例如：后部8通道" />
+                                    </div>
+                                    <div class="row">
+                                        <button class="btn btn--primary" id="ch-preset-save" data-i18n="topo.save">保存组合</button>
+                                        <button class="btn btn--danger" id="ch-preset-delete" data-i18n="topo.delete">删除组合</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-mode" data-i18n-attr="pageTitle:page.mode.title,pageDesc:page.mode.desc" data-page-title="模式选择" data-page-desc="选择阻抗、脑电或电刺激等工作模式">
+            <div class="card" style="width: 100%;">
+                <div class="card-header mode-page-header" data-kicker="SESSION WORKSPACE">
+                    <div>
+                        <div class="card-title" data-i18n="mode.title">模式选择</div>
+                        <div class="card-sub" data-i18n="mode.sub">请选择本次会话需要进入的工作模式</div>
+                    </div>
+                    <button class="btn btn--ghost" id="btn-module-manager" type="button" data-i18n="mode.moduleManager">模块管理</button>
+                </div>
+                <div class="card-body">
+                    <div class="mode-grid">
+                        <button type="button" class="mode-card mode-card--top" id="mode-impedance" data-tone="cyan">
+                            <div class="mode-hero-wrap">
+                                <div class="mode-card__hud" aria-hidden="true">
+                                    <span class="mode-card__index">01</span>
+                                    <span class="mode-card__state"><i></i><span>READY</span></span>
+                                </div>
+                                <img class="mode-hero" src="image/impedance_mode.webp" data-i18n-alt="mode.impedance.alt" alt="阻抗检测模式" />
+                            </div>
+                            <div class="mode-meta">
+                                <div class="mode-meta__head">
+                                    <div>
+                                        <div class="mode-title" data-i18n="mode.impedance.title">阻抗检测</div>
+                                    </div>
+                                    <span class="mode-card__arrow" aria-hidden="true">↗</span>
+                                </div>
+                                <div class="mode-desc" data-i18n="mode.impedance.desc">用于上机前的电极接触检查：开启后实时接收各通道阻抗，并以地形图与列表展示，帮助快速定位接触不良通道，便于调整电极与导电介质。</div>
+                            </div>
+                        </button>
+                        <button type="button" class="mode-card mode-card--top" id="mode-eeg" data-tone="violet">
+                            <div class="mode-hero-wrap">
+                                <div class="mode-card__hud" aria-hidden="true">
+                                    <span class="mode-card__index">02</span>
+                                    <span class="mode-card__state"><i></i><span>READY</span></span>
+                                </div>
+                                <img class="mode-hero" src="image/eeg_mode.webp" data-i18n-alt="mode.eeg.alt" alt="脑电采集模式" />
+                            </div>
+                            <div class="mode-meta">
+                                <div class="mode-meta__head">
+                                    <div>
+                                        <div class="mode-title" data-i18n="mode.eeg.title">脑电采集</div>
+                                    </div>
+                                    <span class="mode-card__arrow" aria-hidden="true">↗</span>
+                                </div>
+                                <div class="mode-desc" data-i18n="mode.eeg.desc">用于实时脑电采集与可视化：开始采集后通过 WebSocket 显示多通道波形，并支持 PSD 分析和离线保存，可选择使用带通滤波器。</div>
+                            </div>
+                        </button>
+                        <div class="mode-carousel">
+                        <button class="mode-carousel__edge mode-carousel__edge--prev" id="mode-scroll-prev" type="button" data-i18n-aria="mode.scrollPrev" aria-controls="mode-secondary">
+                            <span aria-hidden="true">&lt;</span>
+                        </button>
+                        <div class="mode-carousel__track" id="mode-secondary" role="region" data-i18n-aria="mode.more" tabindex="0">
+                        <button type="button" class="mode-card mode-card--bottom" id="mode-tdcs" data-tone="mint">
+                            <div class="mode-hero-wrap">
+                                <div class="mode-card__hud" aria-hidden="true">
+                                    <span class="mode-card__index">03</span>
+                                    <span class="mode-card__state"><i></i><span>READY</span></span>
+                                </div>
+                                <img class="mode-hero" src="image/tdcs_mode.webp" data-i18n-alt="mode.tdcs.alt" alt="电刺激 tDCS 模式" />
+                            </div>
+                            <div class="mode-meta">
+                                <div class="mode-meta__head">
+                                    <div>
+                                        <div class="mode-title" data-i18n="mode.tdcs.title">电刺激</div>
+                                    </div>
+                                    <span class="mode-card__arrow" aria-hidden="true">↗</span>
+                                </div>
+                                <div class="mode-desc" data-i18n="mode.tdcs.desc">用于经颅直流电刺激（tDCS）控制与监测：支持开启/停止刺激、下发电流/缓升/稳定/缓降/报警阈值等控制指令，并实时展示输出电流、高压电压、故障状态与电量；是否启用由配置开关控制。</div>
+                            </div>
+                        </button>
+                        <button type="button" class="mode-card mode-card--bottom mode-card--coming" id="mode-ssvep" data-tone="amber">
+                            <div class="mode-hero-wrap">
+                                <div class="mode-card__hud" aria-hidden="true">
+                                    <span class="mode-card__index">04</span>
+                                    <span class="mode-card__state mode-card__state--soon"><i></i><span>SOON</span></span>
+                                </div>
+                                <img class="mode-hero" src="image/ssvep_mode.webp" data-i18n-alt="mode.ssvep.alt" alt="稳态视觉诱发电位模式" />
+                            </div>
+                            <div class="mode-meta">
+                                <div class="mode-meta__head">
+                                    <div>
+                                        <div class="mode-title" data-i18n="mode.ssvep.title">稳态视觉诱发电位</div>
+                                    </div>
+                                    <span class="mode-card__arrow" aria-hidden="true">⌁</span>
+                                </div>
+                                <div class="mode-desc" data-i18n="mode.ssvep.desc">稳态视觉诱发电位：用于刺激参数配置、频率/相位设计与在线识别（预留）。</div>
+                            </div>
+                        </button>
+                        <button type="button" class="mode-card mode-card--bottom mode-card--coming" id="mode-mi" data-tone="rose">
+                            <div class="mode-hero-wrap">
+                                <div class="mode-card__hud" aria-hidden="true">
+                                    <span class="mode-card__index">05</span>
+                                    <span class="mode-card__state mode-card__state--soon"><i></i><span>SOON</span></span>
+                                </div>
+                                <img class="mode-hero" src="image/mi_mode.webp" data-i18n-alt="mode.mi.alt" alt="运动想象模式" />
+                            </div>
+                            <div class="mode-meta">
+                                <div class="mode-meta__head">
+                                    <div>
+                                        <div class="mode-title" data-i18n="mode.mi.title">运动想象</div>
+                                    </div>
+                                    <span class="mode-card__arrow" aria-hidden="true">⌁</span>
+                                </div>
+                                <div class="mode-desc" data-i18n="mode.mi.desc">运动想象：用于任务范式、训练流程与在线分类/反馈闭环（预留）。</div>
+                            </div>
+                        </button>
+                        <button type="button" class="mode-card mode-card--bottom mode-card--uninstalled" id="mode-music" data-tone="cyan">
+                            <div class="mode-hero-wrap music-mode-hero">
+                                <div class="mode-card__hud" aria-hidden="true">
+                                    <span class="mode-card__index">06</span>
+                                    <span class="mode-card__state"><i></i><span id="music-module-state">未安装</span></span>
+                                </div>
+                                <img class="mode-hero" src="image/music_mode.webp" data-i18n-alt="mode.music.alt" alt="文本-音频多模态" />
+                            </div>
+                            <div class="mode-meta">
+                                <div class="mode-meta__head">
+                                    <div><div class="mode-title" data-i18n="mode.music.title">文本-音频多模态</div></div>
+                                    <span class="mode-card__arrow" aria-hidden="true">↗</span>
+                                </div>
+                                <div class="mode-desc" data-i18n="mode.music.desc">选择文本与音频，同步记录脑电和事件，逐项保存实验数据。</div>
+                            </div>
+                        </button>
+                        </div>
+                        <button class="mode-carousel__edge mode-carousel__edge--next" id="mode-scroll-next" type="button" data-i18n-aria="mode.scrollNext" aria-controls="mode-secondary">
+                            <span aria-hidden="true">&gt;</span>
+                        </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-eeg" data-i18n-attr="pageTitle:page.eeg.title,pageDesc:page.eeg.desc" data-page-title="脑电采集" data-page-desc="查看实时波形、功率谱与频带能量及结构化调试事件">
+            <div class="eeg-layout">
+                <div class="card eeg-debug-card" style="height: 100%; display: flex; flex-direction: column;">
+                    <div class="card-header" data-kicker="SYSTEM EVENTS">
+                        <div>
+                            <div class="card-title" data-i18n="common.debugTitle">调试输出</div>
+                            <div class="card-sub" data-i18n="eeg.debugSub">仅展示 EEG 丢包率统计</div>
+                        </div>
+                        <div class="row">
+                            <input id="debug-filter" data-i18n-placeholder="common.filterPlaceholder" placeholder="过滤关键字" style="width: 220px;" />
+                            <button class="btn btn--ghost" id="debug-clear" data-i18n="common.clear">清空</button>
+                            <button class="btn btn--ghost" id="debug-pause" data-i18n="common.pause" data-i18n-width="common.pause common.resume">暂停输出</button>
+                            <button class="btn btn--ghost eeg-focus-toggle" id="eeg-focus-toggle" type="button" data-i18n-width="common.hideDebug common.showDebug" aria-pressed="false" aria-expanded="true" aria-controls="eeg-debug-body" data-i18n-aria="common.hideDebug" data-i18n-title="common.hideDebug" title="隐藏调试">
+                                <svg class="eeg-focus-icon eeg-focus-icon--hide" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M3 14.5c2.4-3 5.4-4.5 9-4.5s6.6 1.5 9 4.5M6 17l1.4-2.4M12 18v-3M18 17l-1.4-2.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <svg class="eeg-focus-icon eeg-focus-icon--show" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/>
+                                </svg>
+                                <span id="eeg-focus-label" data-i18n="common.hideDebug">隐藏调试</span>
+                            </button>
+                            <button class="btn btn--primary" id="btn-eeg-start" data-i18n="eeg.start">开始EEG采集</button>
+                            <button class="btn btn--danger" id="btn-eeg-stop" data-i18n="eeg.stop">停止并导出</button>
+                        </div>
+                    </div>
+                    <div class="card-body eeg-debug-body" id="eeg-debug-body" style="flex: 1; min-height: 0;">
+                        <div class="debug-log" id="debug-log"></div>
+                    </div>
+                </div>
+
+                <div class="card card--col">
+                    <div class="card-header" data-kicker="SIGNAL MONITOR">
+                        <div>
+                            <div class="card-title" id="eeg-signal-title" data-i18n="eeg.signalTitle">实时脑电信号（时域）</div>
+                            <div class="card-sub eeg-subline"><span id="eeg-sub" data-i18n="eeg.sub">WebSocket 实时推送</span><span id="eeg-notch-hint"></span><div id="eeg-view-controls"></div></div>
+                        </div>
+                        <div class="row eeg-wave-controls">
+                            <div id="eeg-settings-btn-wrap">
+                              <aside class="eeg-settings-popover" id="eeg-settings-popover" hidden>
+                                <div class="eeg-settings-popover-head">
+                                  <div class="band-panel-title" data-i18n="eeg.settings">示波器设置</div>
+                                </div>
+                                <div class="eeg-settings-popover-body" id="eeg-settings-body">
+                                  <!-- Content built by JS -->
+                                </div>
+                              </aside>
+                            </div>
+                            <div id="eeg-frequency-controls" hidden></div>
+                            <div class="battery-btn" id="battery-badge">
+                                <svg width="36" height="18" viewBox="0 0 32 16" fill="none">
+                                    <rect x="0.5" y="0.5" width="27" height="15" rx="3" stroke="currentColor" stroke-opacity="0.5" stroke-width="1"/>
+                                    <path d="M28 5h1.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H28" stroke="currentColor" stroke-opacity="0.5" stroke-width="1" fill="none"/>
+                                    <rect class="battery-fill" x="2" y="2" width="24" height="12" rx="2" fill="currentColor" opacity="0.35"/>
+                                </svg>
+                                <span class="battery-value" id="battery-text"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body card-body--fill" style="padding: 12px;">
+                        <div id="eeg-time-view" class="eeg-view eeg-view--active">
+                            <div class="charts-grid" id="charts-grid"></div>
+                        </div>
+
+                        <div id="eeg-psd-view" class="eeg-view eeg-view--hidden">
+                            <div class="eeg-psd-panel">
+                                <div class="eeg-psd-toolbar" id="psd-toolbar"></div>
+                                <div class="spectrum-monitor-grid">
+                                    <section class="spectrum-plot-card">
+                                        <div class="spectrum-plot-heading">
+                                            <div class="band-chart-title" id="psd-spectrum-title" data-i18n="psd.spectrumTitle">实时功率谱密度 Welch PSD</div>
+                                        </div>
+                                        <div id="psd-chart" class="spectrum-chart"></div>
+                                    </section>
+                                    <section class="spectrum-plot-card">
+                                        <div class="spectrum-plot-heading">
+                                            <div class="band-chart-title" id="band-power-title" data-i18n="psd.bandTitle">各频段相对功率</div>
+                                            <div class="segmented band-metric-switch" id="band-metric-controls" role="group" data-i18n-aria="psd.bandSwitchAria"></div>
+                                        </div>
+                                        <div id="band-power-chart" class="spectrum-chart"></div>
+                                    </section>
+                                    <section class="spectrum-plot-card spectrum-plot-card--trend">
+                                        <div class="spectrum-plot-heading">
+                                            <div class="band-chart-title" data-i18n="psd.varianceTitle">方差趋势（最近30s）</div>
+                                            <div class="variance-channel-legend" id="variance-channel-legend" data-i18n-aria="psd.varianceLegendAria"></div>
+                                        </div>
+                                        <div id="variance-trend-chart" class="spectrum-chart spectrum-chart--trend"></div>
+                                    </section>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-offline" data-i18n-attr="pageTitle:page.offline.title,pageDesc:page.offline.desc" data-page-title="数据存储" data-page-desc="按会话导出原始或滤波后的脑电数据文件">
+            <div class="card offline-card" style="width: 100%;">
+                <div class="card-header" data-kicker="OFFLINE ARCHIVE">
+                    <div>
+                        <div class="card-title" data-i18n="offline.title">数据存储</div>
+                        <div class="card-sub" data-i18n="offline.sub">停止采集后在此导出 CSV/EDF ｜ 默认 50Hz 工频陷波，带通滤波可选</div>
+                        <div class="card-sub" id="offline-notch-hint"></div>
+                    </div>
+                    <div class="row">
+                        <button class="btn btn--ghost" id="btn-offline-back" type="button" data-i18n="offline.back">返回模式</button>
+                        <button class="btn btn--primary" id="btn-offline-export" type="button" data-i18n="offline.export">导出文件</button>
+                    </div>
+                </div>
+                <div class="card-body offline-card-body">
+                    <div class="stack offline-page-stack">
+                        <div class="offline-layout-grid">
+                            <div class="offline-session-panel">
+                                <div class="offline-section-head">
+                                    <div class="offline-section-title" data-i18n="offline.sessionTitle">会话概览</div>
+                                    <div class="offline-section-sub" data-i18n="offline.sessionSub">确认最近一次采集会话与数据规模后，再选择导出方式</div>
+                                </div>
+                                <div class="offline-session-grid">
+                                    <div class="field">
+                                        <div class="label" data-i18n="offline.exportStatus">导出状态</div>
+                                        <div class="status-box error" id="offline-status" role="status" aria-live="polite">状态：等待操作</div>
+                                    </div>
+                                    <div class="field offline-session-grid__dir">
+                                        <div class="label" data-i18n="offline.sessionDir">会话目录</div>
+                                        <div class="status-box offline-session-dir-control">
+                                            <span id="offline-session-dir">--</span>
+                                            <button class="btn btn--ghost" id="btn-offline-open-folder" type="button" style="display: none;" data-i18n="offline.openFolder">在文件夹中打开</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="offline-metrics-grid" id="offline-metrics" style="display: none;" data-i18n-aria="offline.metricsAria">
+                                    <div class="offline-metric">
+                                        <span class="offline-metric__label" data-i18n="offline.metricSamples">采样点数</span>
+                                        <strong class="offline-metric__value" id="offline-metric-samples">--</strong>
+                                    </div>
+                                    <div class="offline-metric">
+                                        <span class="offline-metric__label" data-i18n="offline.metricChannels">通道数</span>
+                                        <strong class="offline-metric__value" id="offline-metric-channels">--</strong>
+                                    </div>
+                                    <div class="offline-metric">
+                                        <span class="offline-metric__label" data-i18n="offline.metricSize">估算大小</span>
+                                        <strong class="offline-metric__value" id="offline-metric-size">--</strong>
+                                    </div>
+                                    <div class="offline-metric">
+                                        <span class="offline-metric__label" data-i18n="offline.metricDuration">数据时长</span>
+                                        <strong class="offline-metric__value" id="offline-metric-duration">--</strong>
+                                    </div>
+                                    <div class="offline-metrics-message" id="offline-metrics-message" style="display: none;"></div>
+                                </div>
+                            </div>
+
+                            <div class="offline-panel offline-panel--raw">
+                                <div class="offline-section-head" data-step="01">
+                                    <div class="offline-section-title" data-i18n="offline.rawTitle">原始导出</div>
+                                    <div class="offline-section-sub" data-i18n="offline.rawSub">导出已包含 50Hz 工频陷波的原始会话数据</div>
+                                </div>
+                                <div class="stack offline-form-stack">
+                                    <div class="offline-filter-setup-row offline-filter-raw-name-row">
+                                        <div class="field">
+                                            <div class="label" data-i18n="offline.rawNameLabel">原始文件名（不含扩展名）</div>
+                                            <input id="offline-base-raw" data-i18n-placeholder="offline.rawNamePlaceholder" placeholder="例如：subject01_run1" />
+                                        </div>
+                                    </div>
+                                    <div class="field">
+                                        <div class="label" data-i18n="offline.formatLabel">文件格式</div>
+                                        <div class="offline-format-grid">
+                                            <label class="offline-format-option">
+                                                <input type="checkbox" id="offline-raw-csv" checked />
+                                                <span class="offline-format-copy">
+                                                    <strong>CSV</strong>
+                                                    <small data-i18n="offline.csvHint">适合脚本与表格分析</small>
+                                                </span>
+                                            </label>
+                                            <label class="offline-format-option">
+                                                <input type="checkbox" id="offline-raw-edf" />
+                                                <span class="offline-format-copy">
+                                                    <strong>EDF</strong>
+                                                    <small data-i18n="offline.edfHint">适合脑电分析软件</small>
+                                                </span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="offline-illust-zone" aria-hidden="true">
+                                        <svg class="offline-illust" viewBox="0 0 300 88">
+                                            <path class="ill-base" d="M10 44 C 30 8, 50 80, 70 44 C 90 8, 110 80, 130 44" />
+                                            <path class="ill-flow" d="M10 44 C 30 8, 50 80, 70 44 C 90 8, 110 80, 130 44" />
+                                            <path class="ill-arrow" d="M142 44 h 16" />
+                                            <path class="ill-arrow-head" d="M152 38 l 8 6 -8 6" />
+                                            <g class="ill-file">
+                                                <rect x="178" y="20" width="70" height="48" rx="11" />
+                                                <path class="ill-file-fold" d="M232 20 h 8 a 8 8 0 0 1 8 8 v 8" />
+                                            </g>
+                                            <text class="ill-text" x="213" y="42">CSV · EDF</text>
+                                            <text class="ill-text ill-text--sm" x="70" y="14" data-i18n="offline.notchIncluded">50Hz 工频陷波已包含</text>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="offline-panel offline-panel--filtered">
+                                <div class="offline-section-head" data-step="02">
+                                    <div class="offline-section-title" data-i18n="offline.filteredTitle">滤波导出</div>
+                                    <div class="offline-section-sub" data-i18n="offline.filteredSub">按带通参数另存一份滤波后数据，便于后续分析</div>
+                                    <div class="offline-toggle-row">
+                                        <label class="offline-filter-switch" for="offline-filter-enable" data-i18n="offline.filterEnable">启用带通滤波</label>
+                                        <label class="ios-switch">
+                                            <input type="checkbox" id="offline-filter-enable" aria-controls="offline-filter-block offline-filtered-block" />
+                                            <span class="ios-slider"></span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="stack offline-form-stack">
+                                    <div id="offline-filter-block" class="offline-filter-controls" aria-disabled="true">
+                                        <div class="offline-filter-setup-row">
+                                            <div class="field">
+                                                <div class="label" data-i18n="offline.filteredNameLabel">滤波后文件名（不含扩展名）</div>
+                                                <input id="offline-base-filtered" data-i18n-placeholder="offline.filteredNamePlaceholder" placeholder="例如：subject01_run1_filtered" disabled />
+                                            </div>
+                                            <div class="offline-filter-grid">
+                                                <div class="field">
+                                                    <div class="label" data-i18n="offline.lowcut">低频截止（Hz）</div>
+                                                    <input id="offline-lowcut" type="number" min="0" step="0.1" disabled />
+                                                </div>
+                                                <div class="field">
+                                                    <div class="label" data-i18n="offline.highcut">高频截止（Hz）</div>
+                                                    <input id="offline-highcut" type="number" min="0" step="0.1" disabled />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="offline-filtered-block" class="offline-filter-controls offline-filter-format-block" aria-disabled="true">
+                                        <div class="field">
+                                            <div class="label" data-i18n="offline.formatLabel">文件格式</div>
+                                            <div class="offline-format-grid">
+                                                <label class="offline-format-option">
+                                                    <input type="checkbox" id="offline-fil-csv" disabled />
+                                                    <span class="offline-format-copy">
+                                                        <strong>CSV</strong>
+                                                        <small data-i18n="offline.csvHint">适合脚本与表格分析</small>
+                                                    </span>
+                                                </label>
+                                                <label class="offline-format-option">
+                                                    <input type="checkbox" id="offline-fil-edf" disabled />
+                                                    <span class="offline-format-copy">
+                                                        <strong>EDF</strong>
+                                                        <small data-i18n="offline.edfHint">适合脑电分析软件</small>
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="offline-illust-zone" aria-hidden="true">
+                                        <svg class="offline-illust offline-illust--bp" viewBox="0 0 300 88">
+                                            <path class="ill-base" d="M10 44 l 7 -18 7 32 7 -24 7 12 7 -22 7 20 7 -6 7 10 7 -14 7 10" />
+                                            <path class="ill-flow ill-flow--fast" d="M10 44 l 7 -18 7 32 7 -24 7 12 7 -22 7 20 7 -6 7 10 7 -14 7 10" />
+                                            <path class="ill-arrow" d="M112 44 h 12" />
+                                            <path class="ill-arrow-head" d="M120 39 l 6 5 -6 5" />
+                                            <rect class="ill-box" x="128" y="18" width="56" height="52" rx="13" />
+                                            <path class="ill-bell" d="M136 58 C 146 58, 150 30, 156 30 C 162 30, 166 58, 176 58" />
+                                            <path class="ill-arrow" d="M198 44 h 12" />
+                                            <path class="ill-arrow-head" d="M206 39 l 6 5 -6 5" />
+                                            <path class="ill-base" d="M222 44 C 234 22, 246 22, 258 44 C 270 66, 282 66, 294 44" />
+                                            <path class="ill-flow ill-flow--slow" d="M222 44 C 234 22, 246 22, 258 44 C 270 66, 282 66, 294 44" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-impedance" data-i18n-attr="pageTitle:page.impedance.title,pageDesc:page.impedance.desc" data-page-title="阻抗检测" data-page-desc="通过地形图与阻抗列表快速检查电极接触状态">
+            <div class="eeg-layout">
+                <div class="card imp-debug-card" style="height: 100%; display: flex; flex-direction: column;">
+                    <div class="card-header" data-kicker="SYSTEM EVENTS">
+                        <div>
+                            <div class="card-title" data-i18n="common.debugTitle">调试输出</div>
+                            <div class="card-sub" data-i18n="common.debugSub">仅展示结构化调试事件，不展示网络/蓝牙连接信息</div>
+                        </div>
+                        <div class="row">
+                            <input id="imp-debug-filter" data-i18n-placeholder="common.filterPlaceholder" placeholder="过滤关键字" style="width: 220px;" />
+                            <button class="btn btn--ghost" id="imp-debug-clear" data-i18n="common.clear">清空</button>
+                            <button class="btn btn--ghost" id="imp-debug-pause" data-i18n="common.pause" data-i18n-width="common.pause common.resume">暂停输出</button>
+                            <button class="btn btn--ghost eeg-focus-toggle" id="imp-focus-toggle" type="button" data-i18n-width="common.hideDebug common.showDebug" aria-pressed="false" aria-expanded="true" aria-controls="imp-debug-body" data-i18n-aria="common.hideDebug" data-i18n-title="common.hideDebug" aria-label="隐藏调试" title="隐藏调试">
+                                <svg class="eeg-focus-icon eeg-focus-icon--hide" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M3 14.5c2.4-3 5.4-4.5 9-4.5s6.6 1.5 9 4.5M6 17l1.4-2.4M12 18v-3M18 17l-1.4-2.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <svg class="eeg-focus-icon eeg-focus-icon--show" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/>
+                                </svg>
+                                <span id="imp-focus-label" data-i18n="common.hideDebug">隐藏调试</span>
+                            </button>
+                            <button class="btn btn--primary" id="btn-imp-start" data-i18n="imp.start">开启阻抗检测</button>
+                            <button class="btn btn--danger" id="btn-imp-stop" data-i18n="imp.stop">停止阻抗检测</button>
+                        </div>
+                    </div>
+                    <div class="card-body imp-debug-body" id="imp-debug-body" style="flex: 1; min-height: 0;">
+                        <div class="debug-log" id="imp-debug-log"></div>
+                    </div>
+                </div>
+
+                <div class="card card--col">
+                    <div class="card-header" data-kicker="IMPEDANCE MONITORING">
+                        <div>
+                            <div class="card-title" data-i18n="imp.mapTitle">阻抗可视化</div>
+                            <div class="card-sub"><span id="imp-sub" data-i18n="impedance.sub">用于上机前的电极接触检查</span></div>
+                        </div>
+                    </div>
+                    <div class="card-body card-body--fill" style="padding: 12px;">
+                        <div class="topomap-layout">
+                            <div class="topomap-canvas">
+                                <div id="imp-topomap-svg" class="topomap-svg impedance-map"></div>
+                            </div>
+                            <div class="topomap-side">
+                                <div class="imp-legend" id="imp-legend"></div>
+                                <div class="field" style="min-height: 0;">
+                                    <div class="label" data-i18n="imp.listLabel">阻抗列表（*10 Ω）</div>
+                                    <div class="imp-grid-wrap" id="imp-list" tabindex="0" role="region" data-i18n-aria="imp.listAria">
+                                        <div class="imp-grid" id="imp-grid-main"></div>
+                                        <div class="imp-grid imp-grid-extra" id="imp-grid-extra"></div>
+                                    </div>
+                                </div>
+                                <div class="card-sub" data-i18n="imp.configHint">通道选择与顺序请在“设备”页地形图中配置并应用到系统</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="page" id="page-tdcs" data-i18n-attr="pageTitle:page.tdcs.title,pageDesc:page.tdcs.desc" data-page-title="电刺激控制" data-page-desc="实时监测刺激状态并下发 tDCS 控制指令">
+            <div class="eeg-layout">
+                <div class="card" style="height: 100%; display: flex; flex-direction: column;">
+                    <div class="card-header" data-kicker="SYSTEM EVENTS">
+                        <div>
+                            <div class="card-title" data-i18n="common.debugTitle">调试输出</div>
+                            <div class="card-sub" data-i18n="common.debugSub">仅展示结构化调试事件，不展示网络/蓝牙连接信息</div>
+                        </div>
+                        <div class="row">
+                            <input id="tdcs-debug-filter" data-i18n-placeholder="common.filterPlaceholder" placeholder="过滤关键字" style="width: 220px;" />
+                            <button class="btn btn--ghost" id="tdcs-debug-clear" data-i18n="common.clear">清空</button>
+                            <button class="btn btn--ghost" id="tdcs-debug-pause" data-i18n="common.pause" data-i18n-width="common.pause common.resume">暂停输出</button>
+                            <button class="btn btn--primary" id="btn-tdcs-start" data-i18n="tdcs.start">开启电刺激</button>
+                            <button class="btn btn--danger" id="btn-tdcs-stop" data-i18n="tdcs.stop">停止电刺激</button>
+                        </div>
+                    </div>
+                    <div class="card-body" style="flex: 1; min-height: 0;">
+                        <div class="debug-log" id="tdcs-debug-log"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header" data-kicker="STIMULATION CONSOLE">
+                        <div>
+                            <div class="card-title" data-i18n="tdcs.title">电刺激（tDCS）</div>
+                            <div class="card-sub" data-i18n="tdcs.sub">监测数据与两级指令控制面板</div>
+                        </div>
+                        <div class="row">
+                            <div class="battery-btn" id="tdcs-battery-badge">
+                                <svg width="36" height="18" viewBox="0 0 32 16" fill="none">
+                                    <rect x="0.5" y="0.5" width="27" height="15" rx="3" stroke="currentColor" stroke-opacity="0.5" stroke-width="1"/>
+                                    <path d="M28 5h1.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H28" stroke="currentColor" stroke-opacity="0.5" stroke-width="1" fill="none"/>
+                                    <rect class="battery-fill" x="2" y="2" width="24" height="12" rx="2" fill="currentColor" opacity="0.35"/>
+                                </svg>
+                                <span class="battery-value" id="tdcs-battery-text"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body tdcs-main-body">
+                        <div class="status-box tdcs-status-text" id="tdcs-status" data-i18n="tdcs.statusLoading" aria-live="polite">正在读取设备与刺激配置…</div>
+                        <div class="stack tdcs-main-stack">
+                            <div class="tdcs-grid">
+                                <div class="tdcs-section tdcs-section-monitor">
+                                    <div class="tdcs-subcard">
+                                        <div class="tdcs-section-title" data-i18n="tdcs.monitor">监测数据</div>
+                                        <div class="tdcs-metric-grid">
+                                            <div class="tdcs-metric tdcs-metric-blue">
+                                                <div class="tdcs-metric-label" data-i18n="tdcs.outCurr">实际输出电流（计算值）</div>
+                                                <div class="tdcs-metric-value" id="tdcs-out-curr-ua">-- <span class="tdcs-unit">uA</span></div>
+                                            </div>
+                                            <div class="tdcs-metric tdcs-metric-green">
+                                                <div class="tdcs-metric-label" data-i18n="tdcs.hv">高压电源电压（计算值）</div>
+                                                <div class="tdcs-metric-value" id="tdcs-hv-uv">-- <span class="tdcs-unit">uV</span></div>
+                                            </div>
+                                            <div class="tdcs-metric tdcs-metric-neutral">
+                                                <div class="tdcs-metric-label" data-i18n="tdcs.outCurrRaw">输出电流测量值（原始值）</div>
+                                                <div class="tdcs-metric-value tdcs-metric-value-raw" id="tdcs-out-curr-raw">--</div>
+                                            </div>
+                                            <div class="tdcs-metric tdcs-metric-neutral">
+                                                <div class="tdcs-metric-label" data-i18n="tdcs.hvRaw">高压电压测量值（原始值）</div>
+                                                <div class="tdcs-metric-value tdcs-metric-value-raw" id="tdcs-hv-raw">--</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="tdcs-subcard">
+                                        <div class="tdcs-section-title" data-i18n="tdcs.stateTitle">状态信息</div>
+                                        <div class="tdcs-state-grid">
+                                            <div class="badge tdcs-state-badge" id="tdcs-state-working">
+                                                <div class="badge-dot"></div>
+                                                <div data-i18n="tdcs.stateWorking">CCS工作状态：未知</div>
+                                            </div>
+                                            <div class="badge tdcs-state-badge" id="tdcs-state-open">
+                                                <div class="badge-dot"></div>
+                                                <div data-i18n="tdcs.stateOpen">负载开路故障：未知</div>
+                                            </div>
+                                            <div class="badge tdcs-state-badge" id="tdcs-state-over">
+                                                <div class="badge-dot"></div>
+                                                <div data-i18n="tdcs.stateOver">负载过流故障：未知</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="tdcs-section">
+                                    <div class="tdcs-section-title" data-i18n="tdcs.controlPanel">控制面板</div>
+                                    <div id="tdcs-controls"></div>
+                                </div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+    </div>
+</div>
+
+
+<div class="modal-backdrop" id="power-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="power-modal-title" aria-describedby="power-modal-desc">
+        <div class="modal-title" id="power-modal-title" data-i18n="power.modalTitle">确认操作</div>
+        <div class="modal-desc" id="power-modal-desc" data-i18n="power.modalDesc">确认断开蓝牙并关闭系统吗？</div>
+        <div class="modal-actions">
+            <button class="btn btn--primary btn--lg" id="power-modal-confirm" type="button" data-i18n="common.confirm">确定</button>
+            <button class="btn btn--ghost btn--lg" id="power-modal-cancel" type="button" data-i18n="common.cancel">取消</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="mode-notice-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mode-notice-modal-title" aria-describedby="mode-notice-modal-desc">
+        <div class="modal-title" id="mode-notice-modal-title" data-i18n="common.noticeTitle">功能提示</div>
+        <div class="modal-desc" id="mode-notice-modal-desc"></div>
+        <div class="modal-actions">
+            <button class="btn btn--primary btn--lg" id="mode-notice-modal-confirm" type="button" data-i18n="common.confirm">确定</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="module-manager-modal" hidden>
+    <div class="modal-card module-manager" role="dialog" aria-modal="true" aria-labelledby="module-manager-title">
+        <div class="module-manager-heading">
+            <div><div class="modal-title" id="module-manager-title" data-i18n="module.title">模块管理</div><div class="card-sub" data-i18n="module.sub">按需安装实验功能</div></div>
+            <button class="btn btn--ghost" id="module-manager-close" type="button" data-i18n="common.close">关闭</button>
+        </div>
+        <article class="module-catalog-item">
+            <div class="module-catalog-icon" aria-hidden="true">♫</div>
+            <div class="module-catalog-copy">
+                <strong data-i18n="module.musicName">文本-音频多模态</strong>
+                <p data-i18n="module.musicDesc">文本与音频同步呈现、脑电采集、实验事件记录与批量导出。</p>
+                <div class="module-catalog-meta"><span id="module-installed-state">未安装</span><span id="module-source-error" hidden></span></div>
+                <progress id="module-progress" max="100" value="0" hidden data-i18n-aria="module.progressAria"></progress>
+            </div>
+            <div class="module-catalog-actions">
+                <button class="btn btn--primary" id="module-install" type="button" disabled data-i18n-width="module.install module.installingShort module.updateTo module.downloadInstall">安装</button>
+                <button class="btn btn--danger" id="module-uninstall" type="button" hidden data-i18n-width="module.uninstall module.uninstalling">卸载</button>
+            </div>
+        </article>
+    </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

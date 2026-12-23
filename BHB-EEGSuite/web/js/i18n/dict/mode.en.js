@@ -1,0 +1,90 @@
+/*
+Copyright (c) 2026 BUAA BHB. All rights reserved.
+
+文件功能: 英文字典片段——模式页与杂项（mode.js、modules.js、ui.js、router.js）
+作者: Spoon
+*/
+
+export default {
+  mode: {
+    title: 'Mode Selection',
+    sub: 'Select the working mode for this session',
+    moduleManager: 'Modules',
+    scrollPrev: 'Scroll left for more features',
+    scrollNext: 'Scroll right for more features',
+    more: 'More features',
+    unavailable: 'This feature is currently disabled',
+    tdcsDisabledConfig: 'Stimulation mode is disabled in config (tdcs.enabled=false)',
+    tdcsNoModule: 'Current device has no stimulation module; stimulation mode is disabled',
+    tdcsUnsupportedChannels: 'Stimulation is not supported in {n}-CH mode (tdcs.supported_channel_modes={modes})',
+    noticeUnavailTitle: 'Device Unavailable',
+    noticeUnavailDesc: 'The device is currently unavailable; cannot enter stimulation mode.',
+    noticeDevTitle: 'Feature in Development',
+    noticeDevDesc: '{label} is under development. Stay tuned.',
+    impedance: {
+      title: 'Impedance Check',
+      desc: 'Electrode contact check before recording: once started, per-channel impedance is received in real time and shown on a topographic map and list, helping quickly locate poor-contact electrodes for adjustment.',
+      alt: 'Impedance check mode',
+    },
+    eeg: {
+      title: 'EEG Acquisition',
+      desc: 'Real-time EEG acquisition and visualization: multi-channel waveforms over WebSocket once started, with PSD analysis, offline saving, and an optional band-pass filter.',
+      alt: 'EEG acquisition mode',
+    },
+    tdcs: {
+      title: 'Stimulation',
+      desc: 'Transcranial direct current stimulation (tDCS) control and monitoring: start/stop stimulation, send current/ramp-up/hold/ramp-down/alarm-threshold commands, and view output current, high voltage, fault status and battery in real time; availability is controlled by a config switch.',
+      alt: 'tDCS stimulation mode',
+    },
+    ssvep: {
+      title: 'SSVEP',
+      desc: 'Steady-state visual evoked potential: stimulus parameter configuration, frequency/phase design and online recognition (reserved).',
+      alt: 'SSVEP mode',
+      full: 'Steady-State Visual Evoked Potential (SSVEP)',
+    },
+    mi: {
+      title: 'Motor Imagery',
+      desc: 'Motor imagery: task paradigms, training workflow and online classification/feedback loop (reserved).',
+      alt: 'Motor imagery mode',
+      full: 'Motor Imagery (MI)',
+    },
+    music: {
+      title: 'Text-Audio Multimodal',
+      desc: 'Select text and audio, record EEG and events synchronously, and save trial data item by item.',
+      alt: 'Text-audio multimodal',
+      aria: 'Open text-audio multimodal module manager',
+      notInstalled: 'Not installed',
+    },
+  },
+  module: {
+    title: 'Module Manager',
+    sub: 'Install experimental features on demand',
+    musicName: 'Text-Audio Multimodal',
+    musicDesc: 'Synchronized text and audio presentation, EEG acquisition, experiment event logging and batch export.',
+    notInstalled: 'Not installed',
+    ready: 'READY',
+    progressAria: 'Module download progress',
+    install: 'Install',
+    uninstall: 'Uninstall',
+    installedVer: 'Installed {version}',
+    oldVersion: 'legacy',
+    installing: 'Installing',
+    canInstall: 'Available {version}',
+    checking: 'Checking module source',
+    installingShort: 'Installing',
+    updateTo: 'Update to {version}',
+    downloadInstall: 'Install',
+    uninstalling: 'Uninstalling',
+    musicAriaEnter: 'Enter Text-Audio Multimodal',
+    statusReadFailed: 'Failed to read status',
+    installFailed: 'Installation failed, please try again',
+    uninstallFailed: 'Uninstall failed, please try again',
+    assetLoadFailed: 'Failed to load module assets; reinstall and try again',
+    styleLoadFailed: 'Failed to load module styles',
+    errSourceMissing: 'No remote module source configured (set modules.catalog_url)',
+    errSourceHttp: 'Module source returned an HTTP error; check the publish URL',
+    errSourceConnect: 'Cannot reach the module source; check the network or the catalog URL',
+    errDownload: 'Module download failed; check the network',
+    errSourceUnknown: 'Module source error',
+  },
+};

@@ -1,0 +1,13 @@
+ui:
+  channel_selection:
+    n_channels: 8
+    channel_names:
+    - P3
+    - P7
+    - PO7
+    - PO3
+    - PO4
+    - PO8
+    - P8
+    - P4
+    ref_channel_name: Pz

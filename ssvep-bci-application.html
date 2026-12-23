@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="generator" content="Map-gen" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#f5f6fa" />
+<title>SSVEP 脑机接口应用系统开发学习路线 · 学习路线</title>
+<script>
+  // 先定配色再渲染，避免深色用户看到一瞬白屏；用户手动选过的以存储为准
+  (function () {
+    var saved = '';
+    try { saved = localStorage.getItem('mapgen:theme') || ''; } catch (err) { saved = ''; }
+    var dark = saved === 'dark' ||
+      (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && dark) meta.setAttribute('content', '#0e1117');
+
+    // 布局档位：窄窗口自动切换；移动版输出时由生成器写死，跳过这里
+    var root = document.documentElement;
+    if (root.getAttribute('data-mode') === 'mobile') return;
+    var width = window.innerWidth || 1024;
+    if (width <= 920) root.setAttribute('data-compact', '');
+    if (width <= 560) root.setAttribute('data-mobile', '');
+  })();
+</script>
+<style>
+:root {
+  --bg: #f5f6fa;
+  --card: #ffffff;
+  --text: #16181d;
+  --muted: #5d6673;
+  --line: #e4e7ee;
+  --accent: #2f6bff;
+  --accent-soft: #eef3ff;
+  --must: #c2410c;
+  --must-soft: #fff2e8;
+  --opt: #0f766e;
+  --opt-soft: #e6f7f3;
+  --done: #0f8f5f;
+  --done-soft: #e9f8f1;
+  --warn: #8a5a00;
+  --warn-soft: #fff6e0;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .05);
+  --radius: 14px;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1117;
+  --card: #161b23;
+  --text: #e8ecf3;
+  --muted: #98a2b3;
+  --line: #262d39;
+  --accent: #6d9bff;
+  --accent-soft: #1b2740;
+  --must: #ffa06b;
+  --must-soft: #33231a;
+  --opt: #5dd6bf;
+  --opt-soft: #16302b;
+  --done: #4cd49b;
+  --done-soft: #14291f;
+  --warn: #f0c674;
+  --warn-soft: #2b2416;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 50;
+  background: transparent;
+}
+.progress span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width .1s linear;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 56px;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 28px 96px;
+  align-items: start;
+}
+
+/* ---------- 侧边栏 ---------- */
+.sidebar {
+  position: sticky;
+  top: 32px;
+  padding-top: 56px;
+  font-size: 13.5px;
+}
+.brand {
+  margin: 0 0 18px;
+  font-size: 12px;
+  letter-spacing: .18em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.toc { display: flex; flex-direction: column; gap: 2px; border-left: 2px solid var(--line); }
+.toc a {
+  color: var(--muted);
+  padding: 5px 0 5px 14px;
+  margin-left: -2px;
+  border-left: 2px solid transparent;
+  line-height: 1.5;
+}
+.toc a:hover { color: var(--text); text-decoration: none; }
+.toc a.is-active { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+.toc-sub { font-size: 12.5px; padding-left: 22px !important; }
+
+.search {
+  width: 100%;
+  margin-top: 22px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-family: inherit;
+}
+.search::placeholder { color: var(--muted); }
+.search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.filter-hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.switch input { accent-color: var(--accent); margin: 0; }
+.switch + .switch { margin-top: 8px; }
+
+.theme-toggle {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.theme-toggle:hover { color: var(--text); border-color: var(--accent); }
+.theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.kbd-hint { margin: 14px 0 0; font-size: 11.5px; line-height: 1.95; color: var(--muted); }
+.kbd-hint kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* ---------- 内容 ---------- */
+.hero { padding: 56px 0 30px; border-bottom: 1px solid var(--line); }
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: .16em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.hero h1 {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 38px);
+  line-height: 1.25;
+  letter-spacing: -.01em;
+}
+.summary {
+  margin: 16px 0 0;
+  max-width: 68ch;
+  font-size: 16px;
+  color: var(--muted);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 13px;
+  color: var(--muted);
+}
+.chip b { color: var(--text); font-weight: 600; }
+.chip-k { flex: none; white-space: nowrap; }
+.chip--sm { padding: 2px 10px; font-size: 12px; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+.stat {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.stat b { display: block; font-size: 22px; line-height: 1.2; }
+.stat span { font-size: 12.5px; color: var(--muted); }
+
+.offline-note {
+  display: none;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 13px;
+}
+.offline-note.is-on { display: block; }
+
+.section { padding-top: 44px; }
+.section > h2 {
+  margin: 0 0 18px;
+  font-size: 13px;
+  letter-spacing: .14em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.muted { color: var(--muted); }
+
+/* 前置知识：一行一条，平铺 */
+.prereq-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.prereq-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 14px;
+}
+.prereq-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateY(-2px);
+}
+.prereq-row.is-mastered .prereq-dot { background: var(--done); }
+.prereq-name { font-weight: 600; }
+.prereq-desc { color: var(--muted); font-size: 13px; }
+
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge--must { background: var(--must-soft); color: var(--must); }
+.badge--opt { background: var(--opt-soft); color: var(--opt); }
+.badge--done { background: var(--done-soft); color: var(--done); }
+
+/* 时间表 */
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.timeline-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 14px;
+}
+.timeline-date { font-variant-numeric: tabular-nums; font-weight: 600; }
+.timeline-stage { color: var(--muted); font-size: 13px; }
+
+/* 学习路径 */
+.stage { position: relative; padding: 0 0 8px 46px; margin-bottom: 34px; }
+.stage::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 34px;
+  bottom: -34px;
+  width: 2px;
+  background: var(--line);
+}
+.stage:last-child::before { display: none; }
+.stage-index {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+.stage-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 34px; }
+.stage-head h3 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+.stage-progress {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.stage-goal { margin: 12px 0 4px; color: var(--muted); font-size: 14px; }
+
+.kp {
+  margin-top: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  transition: background .15s, border-color .15s, box-shadow .15s;
+  scroll-margin-block: 24px;
+}
+.kp.is-done { border-color: var(--done); background: var(--done-soft); }
+.kp.is-cursor { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
+.kp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.kp-head h4 { margin: 0; font-size: 16px; }
+.kp.is-done .kp-head h4 { color: var(--done); }
+.kp-desc { margin: 9px 0 0; color: var(--muted); font-size: 14px; }
+
+.kp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.kp-check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--done);
+  cursor: pointer;
+}
+
+.practice {
+  margin: 12px 0 0;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 13.5px;
+}
+.practice span { display: inline-block; margin-right: 8px; color: var(--accent); font-weight: 600; }
+
+.res { margin-top: 16px; }
+.res-title {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  letter-spacing: .12em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.res-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.res-item {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  background: var(--card);
+}
+.src {
+  display: inline-block;
+  min-width: 30px;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  text-align: center;
+  vertical-align: 1px;
+}
+.res-name { font-weight: 600; color: var(--text); }
+a.res-name { color: var(--accent); }
+.res-meta { margin-left: 8px; color: var(--muted); font-size: 12.5px; }
+.res-note { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; }
+
+.checkpoint {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--card);
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.checkpoint span { color: var(--text); font-weight: 600; margin-right: 8px; }
+
+/* 专业名词悬浮简介 */
+.term {
+  position: relative;
+  border-bottom: 1px dashed rgba(47, 107, 255, .5);
+  cursor: help;
+}
+.term-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: min(280px, 70vw);
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: #1d2432;
+  color: #f1f5fb;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(calc(-50% + var(--tip-shift, 0px)), 4px);
+  transition: opacity .12s, transform .12s, visibility .12s;
+  pointer-events: none;
+  z-index: 40;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .3);
+}
+.term:hover .term-tip,
+.term:focus-visible .term-tip,
+.term.is-open .term-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(calc(-50% + var(--tip-shift, 0px)), 0);
+}
+
+:root[data-theme="dark"] .term { border-bottom-color: rgba(109, 155, 255, .45); }
+:root[data-theme="dark"] .term-tip { background: #263042; }
+
+/* 学习建议 */
+.tips { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+.tips li { margin-bottom: 8px; }
+
+.footer {
+  margin-top: 56px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.footer p { margin: 4px 0; }
+
+body.only-must .kp--optional { display: none; }
+.kp.is-filtered, .stage.is-filtered { display: none; }
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 60;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  opacity: 0;
+  transform: translate(-50%, 16px);
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+#toast.is-on { opacity: .95; transform: translate(-50%, 0); }
+
+/* ---------- 移动端：底部工具栏与目录面板（窄屏才出现） ---------- */
+.mobile-bar { display: none; }
+#toc-sheet { position: fixed; inset: 0; z-index: 55; display: none; }
+#toc-sheet.is-on { display: block; }
+.sheet-mask { position: absolute; inset: 0; background: rgba(8, 11, 18, .5); }
+.sheet-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 78vh;
+  max-height: 78dvh;
+  overflow: auto;
+  padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  border-radius: 16px 16px 0 0;
+  background: var(--card);
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, .28);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+  letter-spacing: .14em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.sheet-head button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.sheet-links { display: flex; flex-direction: column; }
+.sheet-links a { padding: 13px 6px; border-bottom: 1px solid var(--line); color: var(--text); }
+.sheet-links a:last-child { border-bottom: 0; }
+.sheet-links a.is-sub { padding-left: 20px; color: var(--muted); font-size: 13.5px; }
+.sheet-links a.is-current { color: var(--accent); font-weight: 600; }
+
+/* ---------- 窄窗口 / 平板：由 html[data-compact] 触发 ----------
+   窄窗口时页面脚本自动加上；输出移动版时由生成器直接写死，不再随窗口变化 */
+html[data-compact] .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 20px 72px; }
+html[data-compact] .sidebar { position: static; padding: 24px 0 0; min-width: 0; }
+html[data-compact] main { min-width: 0; }
+html[data-compact] .toc { flex-direction: row; flex-wrap: wrap; border-left: 0; gap: 6px; min-width: 0; max-width: 100%; }
+html[data-compact] .toc a {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+}
+html[data-compact] .toc a.is-active { border-color: var(--accent); }
+html[data-compact] .toc-sub { padding-left: 10px !important; }
+html[data-compact] .search { margin-top: 14px; max-width: 360px; }
+html[data-compact] .switch { margin: 14px 0 0; width: fit-content; }
+html[data-compact] .theme-toggle { width: fit-content; }
+html[data-compact] .kbd-hint { display: none; }
+html[data-compact] .hero { padding-top: 28px; }
+html[data-compact] .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-compact] .stage { padding-left: 0; }
+html[data-compact] .stage::before,
+html[data-compact] .stage-index { display: none; }
+html[data-compact] .stage-progress { margin-left: 0; }
+
+/* 没有脚本兜底：至少保证窄窗口不横向溢出 */
+@media (max-width: 920px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { position: static; min-width: 0; }
+  main { min-width: 0; }
+}
+
+/* ---------- 移动版式：由 html[data-mobile] 触发 ----------
+   手机窄窗口自动生效；也可以生成一份固定移动版式的页面，桌面打开时居中显示 */
+html[data-mobile] body { font-size: 14.5px; }
+html[data-mobile] .layout {
+  max-width: 640px;
+  padding: 0 14px calc(104px + env(safe-area-inset-bottom, 0px));
+}
+html[data-mobile] .hero { padding: 22px 0 24px; }
+html[data-mobile] .hero h1 { font-size: 24px; }
+html[data-mobile] .summary { font-size: 15px; }
+html[data-mobile] .chips { display: grid; grid-template-columns: 1fr; gap: 6px; }
+html[data-mobile] .chip { justify-content: space-between; padding: 7px 12px; font-size: 12.5px; }
+html[data-mobile] .chip b { text-align: right; }
+html[data-mobile] .stats { gap: 8px; }
+html[data-mobile] .stat { padding: 11px 13px; }
+html[data-mobile] .stat b { font-size: 19px; }
+html[data-mobile] .section { padding-top: 34px; }
+html[data-mobile] .stage-head h3 { font-size: 17px; }
+html[data-mobile] .kp { padding: 14px 15px; }
+html[data-mobile] .kp-head h4 { font-size: 15px; }
+html[data-mobile] .kp-check { margin-left: 0; min-height: 44px; padding-right: 4px; }
+html[data-mobile] .kp-check input { width: 18px; height: 18px; }
+html[data-mobile] .res-meta { display: block; margin-left: 0; }
+html[data-mobile] .res-item { padding: 11px 13px; }
+html[data-mobile] .res-name { display: inline-block; padding: 3px 0; }
+html[data-mobile] .timeline-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+/* 把开关和配色并排，少占首屏高度 */
+html[data-mobile] .sidebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 18px; }
+html[data-mobile] .brand { flex: 1 0 100%; margin: 0; }
+html[data-mobile] .toc { flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+html[data-mobile] .toc a { flex: none; padding: 9px 13px; }
+/* iOS 上输入框字号小于 16px 时聚焦会自动放大页面 */
+html[data-mobile] .search { flex: 1 0 100%; margin-top: 4px; max-width: none; font-size: 16px; }
+html[data-mobile] .switch { margin: 0; width: auto; padding: 9px 12px; }
+html[data-mobile] .switch + .switch { margin: 0; }
+html[data-mobile] .theme-toggle { margin: 0; width: auto; padding: 9px 12px; }
+html[data-mobile] .filter-hint { order: 9; flex: 1 0 100%; margin: 0; }
+html[data-mobile] #toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
+/* 触屏没有 hover：术语提示改成底部浮层，点一下展开 */
+html[data-mobile] .term { border-bottom-style: solid; }
+html[data-mobile] .term.is-open { background: var(--accent-soft); border-radius: 4px; }
+html[data-mobile] .term-tip,
+html[data-mobile] .term:hover .term-tip,
+html[data-mobile] .term:focus-visible .term-tip,
+html[data-mobile] .term.is-open .term-tip {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  width: calc(100vw - 24px);
+  max-width: 608px;
+  transform: translateX(-50%) translateY(6px);
+}
+html[data-mobile] .term:hover .term-tip,
+html[data-mobile] .term:focus-visible .term-tip,
+html[data-mobile] .term.is-open .term-tip { transform: translateX(-50%) translateY(0); }
+
+html[data-mobile] .mobile-bar {
+  display: flex;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  max-width: 640px;
+  margin: 0 auto;
+  gap: 6px;
+  padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+html[data-mobile] .mobile-bar button {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-mobile] .mobile-bar button:active { background: var(--accent-soft); border-color: var(--accent); }
+html[data-mobile] .mobile-bar button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+html[data-mobile] .sheet-panel { max-width: 640px; margin: 0 auto; }
+
+@media print {
+  body { background: #fff; color: #000; font-size: 12px !important; }
+  .progress, .sidebar, .switch, #toast, .offline-note, .search, .filter-hint { display: none !important; }
+  .theme-toggle, .kbd-hint { display: none !important; }
+  .mobile-bar, #toc-sheet { display: none !important; }
+  .kp.is-filtered, .stage.is-filtered { display: block !important; }
+  .layout { display: block !important; max-width: none !important; padding: 0 !important; }
+  .kp, .prereq-row, .res-item { box-shadow: none; break-inside: avoid; }
+  .kp-check { display: none; }
+  .term { border-bottom: 0; }
+  .term-tip { display: none; }
+  a { color: #000; text-decoration: underline; }
+}
+</style>
+</head>
+<body data-slug="ssvep-bci-application">
+<div class="progress"><span id="progress-bar"></span></div>
+<div class="layout">
+  <aside class="sidebar">
+    <p class="brand">学习路线</p>
+    <nav class="toc">
+      <a href="#overview">路线说明</a>
+      <a href="#prereq">前置知识</a>
+      <a href="#path">学习路径</a>
+      <a class="toc-sub" href="#stage-1">1. 阶段一：脑电与 SSVEP 基础认知</a>
+      <a class="toc-sub" href="#stage-2">2. 阶段二：脑电信号处理与特征提取</a>
+      <a class="toc-sub" href="#stage-3">3. 阶段三：SSVEP 解码算法与分类器</a>
+      <a class="toc-sub" href="#stage-4">4. 阶段四：刺激呈现与实时采集系统</a>
+      <a class="toc-sub" href="#stage-5">5. 阶段五：SSVEP 应用系统集成与在线实验</a>
+      <a href="#tips">学习建议</a>
+    </nav>
+    <input class="search" type="search" id="kp-search" placeholder="搜索知识点 / 书 / 课" autocomplete="off" />
+    <label class="switch">
+      <input type="checkbox" id="only-must" />
+      <span>只看必备（20 / 25）</span>
+    </label>
+    <label class="switch">
+      <input type="checkbox" id="only-todo" />
+      <span>只看未掌握（<b id="todo-count">25</b>）</span>
+    </label>
+    <p class="filter-hint" id="filter-hint"></p>
+    <button class="theme-toggle" id="theme-toggle" type="button">配色：跟随系统</button>
+    <p class="kbd-hint">
+      <kbd>j</kbd> <kbd>k</kbd> 上下移动 · <kbd>空格</kbd> 勾选<br />
+      <kbd>/</kbd> 搜索 · <kbd>Esc</kbd> 清除
+    </p>
+  </aside>
+
+  <main>
+    <header class="hero" id="overview">
+      <p class="eyebrow">学习路线 · 入门 → 进阶</p>
+      <h1>SSVEP 脑机接口应用系统开发学习路线</h1>
+      <p class="summary">面向会 Python/MATLAB 基础的零基础学习者，从脑电与 SSVEP 原理、信号处理、刺激范式与解码算法，一路做到可实时运行的 SSVEP 应用系统，并完成在线实验与性能评估。</p>
+      <div class="chips">
+        <span class="chip"><span class="chip-k">适合人群</span><b>未指定（按零基础设计，已具备 Python/MATLAB 基础）</b></span>
+        <span class="chip"><span class="chip-k">建议周期</span><b>约 4 个月（每周 10-15 小时）</b></span>
+        <span class="chip"><span class="chip-k">难度</span><b>入门 → 进阶</b></span>
+        <span class="chip"><span class="chip-k">完成进度</span><b id="done-count">0 / 25</b></span>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>5</b><span>学习阶段</span></div>
+        <div class="stat"><b>25</b><span>知识点</span></div>
+        <div class="stat"><b>25</b><span>参考书籍</span></div>
+        <div class="stat"><b>0</b><span>B站网课</span></div>
+      </div>
+      <p class="offline-note" id="offline-note">
+        当前是离线打开：勾选只记录在本浏览器，不会写入知识池。用 map-gen.bat 生成并打开页面可自动同步到本地数据库。
+      </p>
+    </header>
+
+    <section class="section" id="prereq">
+      <h2>前置知识</h2>
+      <ul class="prereq-list">
+        <li class="prereq-row">
+          <span class="prereq-dot"></span>
+          <span class="prereq-name">Python 基础编程</span>
+          <span class="badge badge--must">必须</span>
+<span class="prereq-desc">能读写文件、使用 NumPy 数组与基本函数/类，用于后续信号处理与系统开发。</span>        </li>
+        <li class="prereq-row">
+          <span class="prereq-dot"></span>
+          <span class="prereq-name">MATLAB 基础</span>
+          <span class="badge badge--opt">建议</span>
+<span class="prereq-desc">能编写脚本、调用工具箱函数并绘制图形，便于复现论文与实验分析。</span>        </li>
+        <li class="prereq-row is-mastered">
+          <span class="prereq-dot"></span>
+          <span class="prereq-name">Git 与协作流程</span>
+          <span class="badge badge--done">已掌握</span>
+<span class="prereq-desc">已掌握，用于管理代码与实验版本。</span>        </li>
+        <li class="prereq-row is-mastered">
+          <span class="prereq-dot"></span>
+          <span class="prereq-name">数据类型与容器</span>
+          <span class="badge badge--done">已掌握</span>
+<span class="prereq-desc">已掌握，用于组织信号数据与实验结果。</span>        </li>
+      </ul>
+    </section>
+
+
+    <section class="section" id="path">
+      <h2>学习路径</h2>
+      <article class="stage" id="stage-1">
+        <div class="stage-index">1</div>
+        <div class="stage-body">
+          <header class="stage-head">
+            <h3>阶段一：脑电与 SSVEP 基础认知</h3>
+<span class="chip chip--sm">2-3 周</span>            <span class="stage-progress">0/5</span>
+          </header>
+          <p class="stage-goal">能说清 SSVEP 的产生机制、典型刺激频率范围与脑电采集链路，能读懂一篇 SSVEP 综述并画出系统框图。</p>
+
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>脑电信号与 SSVEP 生理机制</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="脑电信号与 SSVEP 生理机制" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">理解脑电信号的来源、节律与 SSVEP 的稳态响应原理，这是判断刺激参数与解码方案是否合理的基础。</p>
+            <p class="practice"><span>动手练习</span>用 300 字总结 SSVEP 与 P300、运动想象的区别，并列出各自适用场景。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">重点阅读脑电基础与 SSVEP 相关章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>脑电采集与电极导联</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="脑电采集与电极导联" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握国际 10-20 系统、枕区电极（如 Oz、O1、O2）与参考/接地设置，决定后续信号质量与通道选择。</p>
+            <p class="practice"><span>动手练习</span>在头皮示意图上标出 8 个常用枕区与顶区电极，并说明各自对 SSVEP 的贡献。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">电极与采集系统章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>SSVEP 刺激范式与频率选择</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="SSVEP 刺激范式与频率选择" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">了解闪烁刺激、频率/相位编码与高频 SSVEP 的取舍，直接影响系统可用性与舒适度。</p>
+            <p class="practice"><span>动手练习</span>设计一个 4 目标频率表，说明频率间隔、相位差与避免谐波冲突的理由。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">SSVEP 范式相关章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>SSVEP 应用系统整体架构</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="SSVEP 应用系统整体架构" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">理解刺激呈现、信号采集、预处理、解码与反馈的闭环结构，是后续分模块开发的路线图。</p>
+            <p class="practice"><span>动手练习</span>画出包含刺激端、采集端、解码端与反馈端的系统框图，并标注各模块输入输出。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">系统组成与工程实现章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--optional">
+            <div class="kp-head">
+              <h4>SSVEP 文献阅读与实验记录</h4>
+              <span class="badge badge--opt">选修</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="SSVEP 文献阅读与实验记录" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">学会从论文中提取刺激参数、通道数、窗长与准确率等关键信息，为复现与选型提供依据。</p>
+            <p class="practice"><span>动手练习</span>精读 1 篇 SSVEP 综述，用表格记录 5 篇工作的频率、通道、窗长与准确率。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">文献与研究方法章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+
+          <p class="checkpoint"><span>阶段验收</span>提交一份 2 页笔记：包含 SSVEP 生理机制、常用刺激频率（如 6-15 Hz 及高频段）、采集设备链路图，并能解释为什么 SSVEP 适合做应用系统。</p>
+        </div>
+      </article>
+      <article class="stage" id="stage-2">
+        <div class="stage-index">2</div>
+        <div class="stage-body">
+          <header class="stage-head">
+            <h3>阶段二：脑电信号处理与特征提取</h3>
+<span class="chip chip--sm">3-4 周</span>            <span class="stage-progress">0/5</span>
+          </header>
+          <p class="stage-goal">能用 Python/MATLAB 完成脑电数据的读取、滤波、分段与频谱分析，并提取 SSVEP 的频域特征。</p>
+
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>脑电数据格式与读取</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="脑电数据格式与读取" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握 EDF、GDF、MAT 等常见格式及通道、采样率、事件标记的读取方式，是处理真实数据的第一步。</p>
+            <p class="practice"><span>动手练习</span>用 MNE-Python 读取一个公开脑电文件，打印通道名、采样率与事件列表。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Analyzing Neural Time Series Data</span>
+                  <span class="res-meta">Mike X Cohen · 第 1 版</span>
+<p class="res-note">第 1-4 章：数据组织与读取</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>滤波与伪迹去除</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="滤波与伪迹去除" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握带通滤波、陷波滤波与眼电伪迹处理，避免工频与低频漂移污染 SSVEP 频段。</p>
+            <p class="practice"><span>动手练习</span>对同一段数据分别做 50 Hz 陷波与 6-40 Hz 带通，比较滤波前后功率谱差异。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Analyzing Neural Time Series Data</span>
+                  <span class="res-meta">Mike X Cohen · 第 1 版</span>
+<p class="res-note">第 5-8 章：滤波与伪迹处理</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>分段、加窗与频谱分析</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="分段、加窗与频谱分析" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">理解窗长、窗函数与频率分辨率的关系，是 SSVEP 特征提取与后续解码精度的核心。</p>
+            <p class="practice"><span>动手练习</span>对 2 秒与 4 秒窗长分别做 FFT，比较频率分辨率与目标频率可分辨性。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Analyzing Neural Time Series Data</span>
+                  <span class="res-meta">Mike X Cohen · 第 1 版</span>
+<p class="res-note">第 9-12 章：频谱与窗函数</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>功率谱密度与信噪比估计</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="功率谱密度与信噪比估计" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握 Welch 方法与 SNR 计算，用于评估 SSVEP 响应强度并指导通道与窗长选择。</p>
+            <p class="practice"><span>动手练习</span>计算每个目标频率处的 SNR，并画出 SNR 随窗长变化的曲线。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Analyzing Neural Time Series Data</span>
+                  <span class="res-meta">Mike X Cohen · 第 1 版</span>
+<p class="res-note">第 13-16 章：功率谱与信噪比</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--optional">
+            <div class="kp-head">
+              <h4>空间滤波与通道选择</h4>
+              <span class="badge badge--opt">选修</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="空间滤波与通道选择" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">了解枕区通道选择与共平均参考等方法，可在低通道数条件下提升 SSVEP 信噪比。</p>
+            <p class="practice"><span>动手练习</span>比较全通道与仅枕区 4 通道的 SNR，记录差异。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Analyzing Neural Time Series Data</span>
+                  <span class="res-meta">Mike X Cohen · 第 1 版</span>
+<p class="res-note">空间滤波相关章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+
+          <p class="checkpoint"><span>阶段验收</span>在公开 SSVEP 数据集上完成预处理与 FFT 分析，输出每个目标频率的功率谱图，并说明峰值位置与刺激频率的对应关系。</p>
+        </div>
+      </article>
+      <article class="stage" id="stage-3">
+        <div class="stage-index">3</div>
+        <div class="stage-body">
+          <header class="stage-head">
+            <h3>阶段三：SSVEP 解码算法与分类器</h3>
+<span class="chip chip--sm">3-4 周</span>            <span class="stage-progress">0/5</span>
+          </header>
+          <p class="stage-goal">能实现并比较 CCA、FBCCA 与基于模板的 SSVEP 解码方法，在离线数据上给出准确率与信息传输率。</p>
+
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>典型相关分析（CCA）</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="典型相关分析（CCA）" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握 CCA 的数学形式与在 SSVEP 中构造参考正弦信号的方法，是最常用的基线解码器。</p>
+            <p class="practice"><span>动手练习</span>用 NumPy 实现 CCA，对 4 目标数据分类并输出混淆矩阵。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">SSVEP 解码方法章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>滤波器组典型相关分析（FBCCA）</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="滤波器组典型相关分析（FBCCA）" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">理解子带分解与谐波加权如何提升低信噪比下的识别率，是工程系统的主流选择。</p>
+            <p class="practice"><span>动手练习</span>实现 5 个子带的 FBCCA，与 CCA 在同一数据上比较准确率。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">SSVEP 解码方法章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--optional">
+            <div class="kp-head">
+              <h4>模板匹配与训练型解码器</h4>
+              <span class="badge badge--opt">选修</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="模板匹配与训练型解码器" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">了解基于个体模板与线性判别分析的方法，理解训练数据与跨被试泛化的取舍。</p>
+            <p class="practice"><span>动手练习</span>用训练集构建模板，在测试集上比较模板匹配与 CCA 的准确率。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">分类器与模板方法章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>准确率与信息传输率（ITR）评估</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="准确率与信息传输率（ITR）评估" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握 ITR 的计算与窗长、目标数的关系，用于客观比较不同系统方案。</p>
+            <p class="practice"><span>动手练习</span>编写 ITR 计算函数，画出准确率与 ITR 随窗长变化的曲线。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">性能评估章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>交叉验证与防数据泄漏</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="交叉验证与防数据泄漏" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">理解按试次/按块划分数据的重要性，避免离线评估虚高。</p>
+            <p class="practice"><span>动手练习</span>设计按试次划分的 5 折交叉验证流程，并对比随机划分的结果差异。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Analyzing Neural Time Series Data</span>
+                  <span class="res-meta">Mike X Cohen · 第 1 版</span>
+<p class="res-note">统计与验证相关章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+
+          <p class="checkpoint"><span>阶段验收</span>在公开数据集上实现 CCA 与 FBCCA，输出不同窗长下的准确率与 ITR 对比表，并解释 FBCCA 优于 CCA 的原因。</p>
+        </div>
+      </article>
+      <article class="stage" id="stage-4">
+        <div class="stage-index">4</div>
+        <div class="stage-body">
+          <header class="stage-head">
+            <h3>阶段四：刺激呈现与实时采集系统</h3>
+<span class="chip chip--sm">3-4 周</span>            <span class="stage-progress">0/5</span>
+          </header>
+          <p class="stage-goal">能搭建一个可运行的刺激呈现界面，并与采集设备或模拟数据流对接，实现实时数据读取与时间同步。</p>
+
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>刺激呈现与帧同步</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="刺激呈现与帧同步" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握闪烁频率与屏幕刷新率的匹配方法，避免频率偏差导致解码失败。</p>
+            <p class="practice"><span>动手练习</span>用 PsychoPy 实现 4 个不同频率的闪烁方块，并用光电传感器或日志验证实际频率。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Building Experiments in PsychoPy</span>
+                  <span class="res-meta">Jonathan Peirce、Michael MacAskill · 第 2 版</span>
+<p class="res-note">刺激呈现与时间控制章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>实时数据流与缓冲管理</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="实时数据流与缓冲管理" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">理解环形缓冲区、采样率与丢包处理，是实时系统稳定运行的关键。</p>
+            <p class="practice"><span>动手练习</span>实现一个环形缓冲区，模拟 250 Hz 数据流并验证 2 秒窗口的连续性。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Building Experiments in PsychoPy</span>
+                  <span class="res-meta">Jonathan Peirce、Michael MacAskill · 第 2 版</span>
+<p class="res-note">硬件接口与数据流章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>事件标记与时间同步</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="事件标记与时间同步" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握触发信号与软件时间戳的对齐方法，保证刺激与脑电数据可正确分段。</p>
+            <p class="practice"><span>动手练习</span>在刺激程序中发送并行口或串口触发，并记录触发时间与数据时间戳的偏差。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Building Experiments in PsychoPy</span>
+                  <span class="res-meta">Jonathan Peirce、Michael MacAskill · 第 2 版</span>
+<p class="res-note">触发与同步章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>采集设备接口与模拟数据源</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="采集设备接口与模拟数据源" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">了解 LSL、串口或厂商 SDK 的接入方式，并能在无设备时用模拟源开发调试。</p>
+            <p class="practice"><span>动手练习</span>用 LSL 搭建一个模拟脑电发送端与接收端，验证端到端延迟。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Building Experiments in PsychoPy</span>
+                  <span class="res-meta">Jonathan Peirce、Michael MacAskill · 第 2 版</span>
+<p class="res-note">设备接口章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--optional">
+            <div class="kp-head">
+              <h4>界面交互与反馈设计</h4>
+              <span class="badge badge--opt">选修</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="界面交互与反馈设计" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">设计目标高亮、选择确认与错误提示等反馈，提升系统可用性。</p>
+            <p class="practice"><span>动手练习</span>为 4 目标界面加入选中高亮与 1 秒确认反馈。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">Building Experiments in PsychoPy</span>
+                  <span class="res-meta">Jonathan Peirce、Michael MacAskill · 第 2 版</span>
+<p class="res-note">界面与反馈章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+
+          <p class="checkpoint"><span>阶段验收</span>运行一个 4 目标闪烁刺激程序，同时以模拟或真实数据流实时读取脑电，并记录刺激事件与数据的时间戳对齐日志。</p>
+        </div>
+      </article>
+      <article class="stage" id="stage-5">
+        <div class="stage-index">5</div>
+        <div class="stage-body">
+          <header class="stage-head">
+            <h3>阶段五：SSVEP 应用系统集成与在线实验</h3>
+<span class="chip chip--sm">3-4 周</span>            <span class="stage-progress">0/5</span>
+          </header>
+          <p class="stage-goal">能把刺激、采集、解码与反馈集成为一个可实时运行的 SSVEP 应用（如拼写器或控制界面），并完成小规模在线测试。</p>
+
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>系统模块划分与进程通信</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="系统模块划分与进程通信" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握刺激端与解码端的解耦方式（如队列、LSL、共享内存），保证实时性与可维护性。</p>
+            <p class="practice"><span>动手练习</span>将刺激程序与解码程序拆为两个进程，通过队列传递窗口数据并记录端到端延迟。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">系统集成与工程实现章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>实时解码流水线</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="实时解码流水线" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">把预处理、特征提取与分类器串成低延迟流水线，是应用系统能否实时响应的核心。</p>
+            <p class="practice"><span>动手练习</span>实现 2 秒滑动窗口的实时 FBCCA 解码，输出每次判决的置信度与耗时。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">实时处理章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>在线实验协议与校准流程</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="在线实验协议与校准流程" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">设计引导、校准与正式任务流程，减少被试疲劳与误触发。</p>
+            <p class="practice"><span>动手练习</span>编写一份在线实验协议，包含校准 20 试次与正式任务 40 试次的流程。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">实验设计章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--must">
+            <div class="kp-head">
+              <h4>系统性能与可用性评估</h4>
+              <span class="badge badge--must">必备</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="系统性能与可用性评估" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">掌握在线准确率、选择时间、误触发率与主观问卷的评估方法，用于迭代优化。</p>
+            <p class="practice"><span>动手练习</span>完成 1 名被试的在线测试，输出准确率、平均选择时间与误触发率报告。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">性能评估章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+          <div class="kp kp--optional">
+            <div class="kp-head">
+              <h4>日志记录与问题排查</h4>
+              <span class="badge badge--opt">选修</span>
+              <label class="kp-check">
+                <input type="checkbox" data-name="日志记录与问题排查" />
+                <span>已掌握</span>
+              </label>
+            </div>
+            <p class="kp-desc">通过结构化日志定位丢包、延迟与解码错误，是系统稳定运行的保障。</p>
+            <p class="practice"><span>动手练习</span>为系统加入日志模块，记录每试次的时间戳、置信度与判决结果，并复现一次故障排查。</p>
+
+            <div class="res">
+              <p class="res-title">参考书籍</p>
+              <ul class="res-list">
+                <li class="res-item">
+                  <span class="src">书</span>
+                  <span class="res-name">脑机接口导论</span>
+                  <span class="res-meta">Jonathan R. Wolpaw、Elizabeth Winter Wolpaw · 第 1 版</span>
+<p class="res-note">工程实践章节</p>                </li>
+              </ul>
+            </div>
+
+          </div>
+
+          <p class="checkpoint"><span>阶段验收</span>演示一个 4 目标 SSVEP 拼写或控制应用，连续运行 10 分钟无崩溃，并给出在线准确率与平均选择时间。</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="section" id="tips">
+      <h2>学习建议</h2>
+      <ul class="tips">
+        <li>每周固定一次 30 分钟复盘：记录本周跑通的代码、失败原因与下周要验证的假设。</li>
+        <li>所有实验用 Git 分支管理，每次改动解码参数都提交一次并写清窗长、通道与准确率。</li>
+        <li>优先在公开数据集上跑通基线，再接入真实设备，避免同时调试硬件与算法。</li>
+        <li>把每个阶段的 checkpoint 做成可复现的脚本或 notebook，方便回看与写报告。</li>
+        <li>读论文时只提取刺激频率、通道数、窗长与准确率四项，先建立对比表再深入细节。</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <p>本页面由 Map-gen 根据结构化数据生成 · 2026-12-23</p>
+      <p>勾选“已掌握”会记录进度并加入知识池；书籍与课程链接均为第三方资源。</p>
+    </footer>
+  </main>
+</div>
+<nav class="mobile-bar" aria-label="快捷操作">
+  <button type="button" id="m-toc" aria-haspopup="dialog">目录</button>
+  <button type="button" id="m-todo" aria-pressed="false">只看未掌握</button>
+  <button type="button" id="m-search">搜索</button>
+  <button type="button" id="m-top">回顶部</button>
+</nav>
+<div id="toc-sheet" role="dialog" aria-modal="true" aria-label="目录">
+  <div class="sheet-mask" id="sheet-mask"></div>
+  <div class="sheet-panel">
+    <div class="sheet-head"><span>目录</span><button type="button" id="sheet-close">关闭</button></div>
+    <nav class="sheet-links" id="sheet-links"></nav>
+  </div>
+</div>
+<div id="toast"></div>
+<script id="glossary-data" type="application/json">[{"brief": "\u7a33\u6001\u89c6\u89c9\u8bf1\u53d1\u7535\u4f4d\uff0c\u6ce8\u89c6\u56fa\u5b9a\u9891\u7387\u95ea\u70c1\u76ee\u6807\u65f6\u6795\u533a\u4ea7\u751f\u7684\u5468\u671f\u6027\u8111\u7535\u54cd\u5e94\u3002", "term": "SSVEP"}, {"brief": "\u5178\u578b\u76f8\u5173\u5206\u6790\uff0c\u901a\u8fc7\u6700\u5927\u5316\u4e24\u7ec4\u4fe1\u53f7\u76f8\u5173\u6027\u6765\u8bc6\u522b\u88ab\u8bd5\u6ce8\u89c6\u7684\u523a\u6fc0\u9891\u7387\u3002", "term": "CCA"}, {"brief": "\u6ee4\u6ce2\u5668\u7ec4\u5178\u578b\u76f8\u5173\u5206\u6790\uff0c\u5c06\u4fe1\u53f7\u5206\u591a\u4e2a\u5b50\u5e26\u5206\u522b\u505a CCA \u518d\u878d\u5408\u4ee5\u63d0\u5347\u8bc6\u522b\u7387\u3002", "term": "FBCCA"}, {"brief": "\u4fe1\u606f\u4f20\u8f93\u7387\uff0c\u8861\u91cf\u5355\u4f4d\u65f6\u95f4\u5185\u7cfb\u7edf\u6b63\u786e\u4f20\u8f93\u7684\u4fe1\u606f\u91cf\uff0c\u7528\u4e8e\u6bd4\u8f83\u4e0d\u540c\u65b9\u6848\u3002", "term": "ITR"}, {"brief": "\u4fe1\u566a\u6bd4\uff0c\u76ee\u6807\u9891\u7387\u5904\u4fe1\u53f7\u529f\u7387\u4e0e\u80cc\u666f\u566a\u58f0\u529f\u7387\u4e4b\u6bd4\uff0c\u53cd\u6620\u54cd\u5e94\u5f3a\u5f31\u3002", "term": "SNR"}, {"brief": "Lab Streaming Layer\uff0c\u7528\u4e8e\u5728\u5b9e\u9a8c\u8bbe\u5907\u4e0e\u7a0b\u5e8f\u95f4\u5b9e\u65f6\u4f20\u8f93\u5e26\u65f6\u95f4\u6233\u6570\u636e\u7684\u534f\u8bae\u3002", "term": "LSL"}, {"brief": "\u56fd\u9645\u901a\u7528\u7684\u5934\u76ae\u7535\u6781\u653e\u7f6e\u6807\u51c6\uff0c\u7528\u6bd4\u4f8b\u4f4d\u7f6e\u6807\u5b9a\u7535\u6781\u70b9\u3002", "term": "10-20 \u7cfb\u7edf"}, {"brief": "\u5728\u7279\u5b9a\u9891\u7387\uff08\u5982 50 Hz \u5de5\u9891\uff09\u5904\u8870\u51cf\u4fe1\u53f7\u7684\u6ee4\u6ce2\u5668\uff0c\u7528\u4e8e\u53bb\u9664\u5e72\u6270\u3002", "term": "\u9677\u6ce2\u6ee4\u6ce2"}, {"brief": "\u5c06\u6570\u636e\u5212\u5206\u4e3a\u591a\u6298\u8f6e\u6d41\u8bad\u7ec3\u4e0e\u6d4b\u8bd5\uff0c\u7528\u4e8e\u8bc4\u4f30\u6a21\u578b\u6cdb\u5316\u80fd\u529b\u3002", "term": "\u4ea4\u53c9\u9a8c\u8bc1"}, {"brief": "\u773c\u52a8\u3001\u808c\u7535\u7b49\u975e\u8111\u6e90\u4fe1\u53f7\uff0c\u4f1a\u6c61\u67d3\u8111\u7535\u5e76\u5f71\u54cd\u89e3\u7801\u7ed3\u679c\u3002", "term": "\u4f2a\u8ff9"}, {"brief": "\u8861\u91cf\u8111\u673a\u63a5\u53e3\u5355\u4f4d\u65f6\u95f4\u4f20\u8f93\u4fe1\u606f\u91cf\u7684\u6307\u6807\uff0c\u7efc\u5408\u51c6\u786e\u7387\u4e0e\u901f\u5ea6\u3002", "term": "\u4fe1\u606f\u4f20\u8f93\u7387"}, {"brief": "\u63cf\u8ff0\u4fe1\u53f7\u80fd\u91cf\u968f\u9891\u7387\u5206\u5e03\u7684\u6307\u6807\uff0c\u7528\u4e8e\u627e\u51fa SSVEP \u7684\u5cf0\u503c\u9891\u7387\u3002", "term": "\u529f\u7387\u8c31\u5bc6\u5ea6"}, {"brief": "\u53ea\u4fdd\u7559\u6307\u5b9a\u9891\u7387\u8303\u56f4\u6210\u5206\u7684\u6ee4\u6ce2\u64cd\u4f5c\uff0c\u7528\u4e8e\u53bb\u9664\u6f02\u79fb\u4e0e\u9ad8\u9891\u566a\u58f0\u3002", "term": "\u5e26\u901a\u6ee4\u6ce2"}, {"brief": "\u56fa\u5b9a\u5bb9\u91cf\u3001\u9996\u5c3e\u76f8\u63a5\u7684\u7f13\u51b2\u533a\uff0c\u7528\u4e8e\u5b9e\u65f6\u6570\u636e\u6d41\u7684\u4f4e\u5ef6\u8fdf\u8bfb\u5199\u3002", "term": "\u73af\u5f62\u7f13\u51b2\u533a"}]</script>
+<script>
+(function () {
+  'use strict';
+
+  var slug = document.body.dataset.slug || 'roadmap';
+  var storageKey = 'mapgen:progress:' + slug;
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.kp-check input'));
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.kp'));
+  var stageBlocks = Array.prototype.slice.call(document.querySelectorAll('.stage'));
+  var searchBox = document.getElementById('kp-search');
+  var onlyTodo = document.getElementById('only-todo');
+  var filterHint = document.getElementById('filter-hint');
+  var banner = document.getElementById('offline-note');
+  var toastBox = document.getElementById('toast');
+  var remote = false;
+  var toastTimer = null;
+
+  // 搜索索引：只取会展示的内容，避开「已掌握」这类固定文案
+  cards.forEach(function (card) {
+    var parts = [];
+    var title = card.querySelector('.kp-head h4');
+    if (title) parts.push(title.textContent);
+    Array.prototype.forEach.call(card.querySelectorAll('.kp-desc, .practice, .res-item, .checkpoint'), function (el) {
+      parts.push(el.textContent);
+    });
+    card.dataset.search = parts.join(' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  });
+
+  function applyFilter() {
+    var query = searchBox ? searchBox.value.trim().toLowerCase() : '';
+    var todoOnly = !!(onlyTodo && onlyTodo.checked);
+    var visible = 0;
+    cards.forEach(function (card) {
+      var done = card.classList.contains('is-done');
+      var hit = !query || (card.dataset.search || '').indexOf(query) !== -1;
+      var show = hit && (!todoOnly || !done);
+      card.classList.toggle('is-filtered', !show);
+      if (show) visible += 1;
+    });
+    stageBlocks.forEach(function (stage) {
+      var hasVisible = Array.prototype.slice.call(stage.querySelectorAll('.kp')).some(function (card) {
+        return !card.classList.contains('is-filtered');
+      });
+      stage.classList.toggle('is-filtered', !hasVisible);
+    });
+    if (!filterHint) return;
+    filterHint.textContent = !query && !todoOnly
+      ? ''
+      : (visible ? '显示 ' + visible + ' / ' + cards.length + ' 个知识点' : '没有匹配的知识点');
+  }
+
+  function readLocal() {
+    try { return JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (err) { return {}; }
+  }
+
+  function writeLocal(state) {
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (err) { /* 忽略隐私模式限制 */ }
+  }
+
+  function showToast(text) {
+    if (!toastBox) return;
+    toastBox.textContent = text;
+    toastBox.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastBox.classList.remove('is-on'); }, 2200);
+  }
+
+  function updateCounters() {
+    var done = boxes.filter(function (box) { return box.checked; }).length;
+    var chip = document.getElementById('done-count');
+    if (chip) chip.textContent = done + ' / ' + boxes.length;
+    var todoCount = document.getElementById('todo-count');
+    if (todoCount) todoCount.textContent = boxes.length - done;
+    document.querySelectorAll('.stage').forEach(function (stage) {
+      var stageBoxes = Array.prototype.slice.call(stage.querySelectorAll('.kp-check input'));
+      var label = stage.querySelector('.stage-progress');
+      if (!label || !stageBoxes.length) return;
+      var stageDone = stageBoxes.filter(function (box) { return box.checked; }).length;
+      label.textContent = stageDone + '/' + stageBoxes.length;
+    });
+    applyFilter();
+  }
+
+  function applyBox(box, done) {
+    box.checked = done;
+    var card = box.closest('.kp');
+    if (card) card.classList.toggle('is-done', done);
+  }
+
+  function applyState(names) {
+    var doneSet = {};
+    names.forEach(function (name) { doneSet[name] = true; });
+    boxes.forEach(function (box) { applyBox(box, !!doneSet[box.dataset.name]); });
+    updateCounters();
+  }
+
+  function toggle(box) {
+    var name = box.dataset.name;
+    var done = box.checked;
+    var card = box.closest('.kp');
+    if (card) card.classList.toggle('is-done', done);
+    updateCounters();
+
+    if (!remote) {
+      var state = readLocal();
+      state[name] = done;
+      writeLocal(state);
+      showToast(done ? '已记录在本浏览器（未连接本地服务）' : '已取消完成');
+      return;
+    }
+
+    fetch('/api/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug: slug, name: name, done: done })
+    }).then(function (res) {
+      return res.json();
+    }).then(function (data) {
+      if (!data || data.error) {
+        showToast('保存失败：' + ((data && data.error) || '未知错误'));
+        return;
+      }
+      if (!done) {
+        showToast('已取消完成');
+        return;
+      }
+      var inPool = (data.pool || []).indexOf(name) !== -1;
+      showToast(inPool ? '已完成，并加入知识池' : '已完成');
+    }).catch(function () {
+      showToast('保存失败：本地服务已断开');
+    });
+  }
+
+  boxes.forEach(function (box) {
+    box.addEventListener('change', function () { toggle(box); });
+  });
+
+  fetch('/api/state?slug=' + encodeURIComponent(slug), { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('no api');
+      return res.json();
+    })
+    .then(function (data) {
+      remote = true;
+      applyState(data.done || []);
+      restorePos();
+    })
+    .catch(function () {
+      remote = false;
+      if (banner) banner.classList.add('is-on');
+      var state = readLocal();
+      applyState(Object.keys(state).filter(function (key) { return state[key]; }));
+      restorePos();
+    });
+
+  // 阅读进度条
+  var bar = document.getElementById('progress-bar');
+  function updateProgressBar() {
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    bar.style.width = (max > 0 ? (doc.scrollTop / max) * 100 : 0) + '%';
+  }
+  document.addEventListener('scroll', updateProgressBar, { passive: true });
+  updateProgressBar();
+
+  // 目录高亮
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  var targets = Array.prototype.slice.call(document.querySelectorAll('main [id]')).filter(function (el) {
+    return byId[el.id];
+  });
+  if ('IntersectionObserver' in window && targets.length) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) { a.classList.remove('is-active'); });
+        var active = byId[entry.target.id];
+        if (active) active.classList.add('is-active');
+      });
+    }, { rootMargin: '-25% 0px -65% 0px' });
+    targets.forEach(function (el) { io.observe(el); });
+  }
+
+  // 只看必备
+  var onlyMust = document.getElementById('only-must');
+  if (onlyMust) {
+    onlyMust.addEventListener('change', function () {
+      document.body.classList.toggle('only-must', onlyMust.checked);
+    });
+  }
+
+  // 搜索 / 只看未掌握
+  if (searchBox) searchBox.addEventListener('input', applyFilter);
+  if (onlyTodo) onlyTodo.addEventListener('change', applyFilter);
+
+  // ---------- 配色切换：跟随系统 → 深色 → 浅色 ----------
+  var THEME_KEY = 'mapgen:theme';
+  var themeBtn = document.getElementById('theme-toggle');
+  var themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  var themeModes = ['', 'dark', 'light'];
+  var themeLabels = { '': '跟随系统', dark: '深色', light: '浅色' };
+
+  function savedTheme() {
+    try { return localStorage.getItem(THEME_KEY) || ''; } catch (err) { return ''; }
+  }
+
+  function applyTheme(mode) {
+    var dark = mode === 'dark' ||
+      (!mode && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    if (themeColorMeta) themeColorMeta.setAttribute('content', dark ? '#0e1117' : '#f5f6fa');
+    if (themeBtn) themeBtn.textContent = '配色：' + themeLabels[mode];
+  }
+
+  applyTheme(savedTheme());
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var mode = savedTheme();
+      var next = themeModes[(themeModes.indexOf(mode) + 1) % themeModes.length];
+      try {
+        if (next) localStorage.setItem(THEME_KEY, next);
+        else localStorage.removeItem(THEME_KEY);
+      } catch (err) { /* 隐私模式下只影响本页 */ }
+      applyTheme(next);
+      showToast('配色：' + themeLabels[next]);
+    });
+  }
+  if (window.matchMedia) {
+    var schemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    var onSchemeChange = function () { if (!savedTheme()) applyTheme(''); };
+    if (schemeQuery.addEventListener) schemeQuery.addEventListener('change', onSchemeChange);
+  }
+
+  // ---------- 键盘操作：j/k 移动、空格勾选、/ 搜索、Esc 清除 ----------
+  var cursorCard = null;
+
+  function shownCards() {
+    return cards.filter(function (card) { return !card.classList.contains('is-filtered'); });
+  }
+
+  function setCursor(card) {
+    if (cursorCard) cursorCard.classList.remove('is-cursor');
+    cursorCard = card || null;
+    if (!cursorCard) return;
+    cursorCard.classList.add('is-cursor');
+    cursorCard.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  function stepCursor(delta) {
+    var list = shownCards();
+    if (!list.length) return;
+    var at = cursorCard ? list.indexOf(cursorCard) : -1;
+    if (at === -1) {
+      setCursor(delta > 0 ? list[0] : list[list.length - 1]);
+      return;
+    }
+    setCursor(list[Math.min(list.length - 1, Math.max(0, at + delta))]);
+  }
+
+  function isTyping(target) {
+    if (!target || !target.tagName) return false;
+    var tag = target.tagName.toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  }
+
+  document.addEventListener('keydown', function (event) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    if (event.key === 'Escape') {
+      var cleared = false;
+      if (searchBox && searchBox.value) {
+        searchBox.value = '';
+        applyFilter();
+        cleared = true;
+      }
+      if (searchBox && document.activeElement === searchBox) searchBox.blur();
+      setCursor(null);
+      closeSheet();
+      if (cleared) showToast('已清除搜索');
+      return;
+    }
+
+    if (isTyping(event.target)) return;
+
+    if (event.key === '/') {
+      if (!searchBox) return;
+      event.preventDefault();
+      searchBox.focus();
+      searchBox.select();
+      return;
+    }
+    if (event.key === 'j' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      stepCursor(1);
+      return;
+    }
+    if (event.key === 'k' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      stepCursor(-1);
+      return;
+    }
+    if ((event.key === ' ' || event.key === 'Spacebar') && cursorCard) {
+      var box = cursorCard.querySelector('.kp-check input');
+      if (!box) return;
+      event.preventDefault();
+      box.checked = !box.checked;
+      toggle(box);
+    }
+  });
+
+  // ---------- 记住上次看到的位置 ----------
+  var POS_KEY = 'mapgen:pos:' + slug;
+  var posRestored = false;
+  var posTimer = null;
+
+  function savePos() {
+    try {
+      localStorage.setItem(POS_KEY, JSON.stringify({ y: Math.round(window.scrollY), at: Date.now() }));
+    } catch (err) { /* 隐私模式忽略 */ }
+  }
+
+  function restorePos() {
+    if (posRestored) return;
+    posRestored = true;
+    if (location.hash) return; // 带锚点打开时以锚点为准
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (err) { saved = null; }
+    if (!saved || typeof saved.y !== 'number' || saved.y < 200) return;
+    if (Date.now() - (saved.at || 0) > 1000 * 60 * 60 * 24 * 30) return;
+    var rootStyle = document.documentElement.style;
+    var previous = rootStyle.scrollBehavior;
+    rootStyle.scrollBehavior = 'auto';
+    window.scrollTo(0, saved.y);
+    rootStyle.scrollBehavior = previous;
+    showToast('已回到上次看到的位置');
+  }
+
+  document.addEventListener('scroll', function () {
+    clearTimeout(posTimer);
+    posTimer = setTimeout(savePos, 500);
+  }, { passive: true });
+  window.addEventListener('pagehide', savePos);
+  window.addEventListener('load', restorePos);
+
+  // ---------- 布局档位：窗口变化时重新判定（移动版输出不跟随） ----------
+  if (document.documentElement.getAttribute('data-mode') !== 'mobile') {
+    var layoutTimer = null;
+    var syncLayout = function () {
+      var root = document.documentElement;
+      var width = window.innerWidth || 1024;
+      var set = function (name, on) {
+        if (on) root.setAttribute(name, '');
+        else root.removeAttribute(name);
+      };
+      set('data-compact', width <= 920);
+      set('data-mobile', width <= 560);
+    };
+    window.addEventListener('resize', function () {
+      clearTimeout(layoutTimer);
+      layoutTimer = setTimeout(syncLayout, 150);
+    });
+  }
+
+  // ---------- 移动端：底部工具栏 + 目录面板 ----------
+  var sheet = document.getElementById('toc-sheet');
+  var sheetLinks = document.getElementById('sheet-links');
+  var sheetBuilt = false;
+
+  function buildSheet() {
+    if (sheetBuilt || !sheetLinks) return;
+    sheetBuilt = true;
+    links.forEach(function (a) {
+      var item = document.createElement('a');
+      item.href = a.getAttribute('href');
+      item.textContent = a.textContent;
+      if (a.classList.contains('toc-sub')) item.className = 'is-sub';
+      item.addEventListener('click', closeSheet);
+      sheetLinks.appendChild(item);
+    });
+  }
+
+  function syncSheetCurrent() {
+    if (!sheetLinks) return;
+    var active = document.querySelector('.toc a.is-active');
+    var target = active ? active.getAttribute('href') : '';
+    Array.prototype.forEach.call(sheetLinks.querySelectorAll('a'), function (a) {
+      a.classList.toggle('is-current', !!target && a.getAttribute('href') === target);
+    });
+  }
+
+  function openSheet() {
+    if (!sheet) return;
+    buildSheet();
+    syncSheetCurrent();
+    sheet.classList.add('is-on');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSheet() {
+    if (!sheet || !sheet.classList.contains('is-on')) return;
+    sheet.classList.remove('is-on');
+    document.body.style.overflow = '';
+  }
+
+  (function () {
+    var tocBtn = document.getElementById('m-toc');
+    var todoBtn = document.getElementById('m-todo');
+    var searchBtn = document.getElementById('m-search');
+    var topBtn = document.getElementById('m-top');
+    var sheetClose = document.getElementById('sheet-close');
+    var sheetMask = document.getElementById('sheet-mask');
+
+    if (tocBtn) tocBtn.addEventListener('click', openSheet);
+    if (sheetClose) sheetClose.addEventListener('click', closeSheet);
+    if (sheetMask) sheetMask.addEventListener('click', closeSheet);
+    if (topBtn) topBtn.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    if (searchBtn) searchBtn.addEventListener('click', function () {
+      if (!searchBox) return;
+      searchBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      setTimeout(function () { searchBox.focus(); }, 220);
+    });
+    if (todoBtn && onlyTodo) {
+      var syncTodo = function () {
+        todoBtn.setAttribute('aria-pressed', onlyTodo.checked ? 'true' : 'false');
+        todoBtn.textContent = onlyTodo.checked ? '看全部' : '只看未掌握';
+      };
+      todoBtn.addEventListener('click', function () {
+        onlyTodo.checked = !onlyTodo.checked;
+        applyFilter();
+        syncTodo();
+      });
+      onlyTodo.addEventListener('change', syncTodo);
+      syncTodo();
+    }
+  })();
+
+  // 触屏没有 hover：点一下术语显示提示，点别处收起
+  if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
+    document.addEventListener('click', function (event) {
+      var target = event.target && event.target.closest ? event.target.closest('.term') : null;
+      Array.prototype.forEach.call(document.querySelectorAll('.term.is-open'), function (el) {
+        if (el !== target) el.classList.remove('is-open');
+      });
+      if (!target) return;
+      event.preventDefault();
+      target.classList.toggle('is-open');
+    });
+  }
+
+  // 专业名词悬浮简介：把正文中出现的 glossary 词包成带提示的 span
+  (function () {
+    var dataEl = document.getElementById('glossary-data');
+    if (!dataEl) return;
+    var glossary;
+    try { glossary = JSON.parse(dataEl.textContent || '[]'); } catch (err) { return; }
+    if (!glossary || !glossary.length) return;
+
+    function escapeRe(text) {
+      return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    var matchers = [];
+    glossary.forEach(function (item) {
+      if (!item || !item.term || !item.brief) return;
+      var term = String(item.term).trim();
+      var brief = String(item.brief).trim();
+      if (!term || !brief) return;
+      // 不用后行断言（老版本 iOS / 微信 WebView 不支持），英文边界在匹配时手工判断
+      matchers.push({
+        re: new RegExp(escapeRe(term), 'gi'),
+        latin: /[A-Za-z]/.test(term),
+        brief: brief,
+        length: term.length
+      });
+    });
+    matchers.sort(function (a, b) { return b.length - a.length; });
+    if (!matchers.length) return;
+
+    var SKIP_TAGS = {
+      A: 1, CODE: 1, PRE: 1, SCRIPT: 1, STYLE: 1,
+      TEXTAREA: 1, INPUT: 1, SELECT: 1, BUTTON: 1, NOSCRIPT: 1
+    };
+    var SKIP_SELECTORS = [
+      '.term', '.toc', '.kp-check', '.stage-progress', '.search', '.theme-toggle', '.kbd-hint',
+      '.hero', '.footer', '#toast', '.offline-note', '.filter-hint'
+    ];
+
+    function skipped(el) {
+      if (!el || !el.nodeName) return true;
+      if (SKIP_TAGS[el.nodeName.toUpperCase()]) return true;
+      for (var i = 0; i < SKIP_SELECTORS.length; i++) {
+        if (el.closest && el.closest(SKIP_SELECTORS[i])) return true;
+      }
+      return false;
+    }
+
+    function firstValid(matcher, text) {
+      var re = matcher.re;
+      re.lastIndex = 0;
+      var found;
+      while ((found = re.exec(text))) {
+        if (!matcher.latin) return found;
+        // 英文词要求前后都不是字母数字，避免 Go 命中 Google
+        var before = found.index > 0 ? text.charAt(found.index - 1) : '';
+        var after = text.charAt(found.index + found[0].length);
+        if (!/[A-Za-z0-9]/.test(before) && !/[A-Za-z0-9]/.test(after)) return found;
+        re.lastIndex = found.index + 1;
+      }
+      return null;
+    }
+
+    function pick(text) {
+      var best = null;
+      for (var i = 0; i < matchers.length; i++) {
+        var found = firstValid(matchers[i], text);
+        if (!found) continue;
+        if (!best || found.index < best.index ||
+            (found.index === best.index && found[0].length > best.word.length)) {
+          best = { index: found.index, word: found[0], brief: matchers[i].brief };
+        }
+      }
+      return best;
+    }
+
+    function wrap(node) {
+      var text = node.nodeValue;
+      var match = pick(text);
+      if (!match) return;
+      var frag = document.createDocumentFragment();
+      var cursor = 0;
+      while (match) {
+        if (match.index > cursor) {
+          frag.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+        }
+        var term = document.createElement('span');
+        term.className = 'term';
+        term.tabIndex = 0;
+        term.textContent = match.word;
+        var tip = document.createElement('span');
+        tip.className = 'term-tip';
+        tip.textContent = match.brief;
+        term.appendChild(tip);
+        frag.appendChild(term);
+        cursor = match.index + match.word.length;
+        match = pick(text.slice(cursor));
+        if (match) match.index += cursor;
+      }
+      if (cursor < text.length) frag.appendChild(document.createTextNode(text.slice(cursor)));
+      if (node.parentNode) node.parentNode.replaceChild(frag, node);
+    }
+
+    var root = document.querySelector('main') || document.body;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        return skipped(node.parentElement) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      }
+    }, false);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(wrap);
+
+    // 靠近右边缘的术语，把提示框整体左移，避免被视口裁掉或撑出横向滚动
+    function fitTips() {
+      Array.prototype.forEach.call(root.querySelectorAll('.term-tip'), function (tip) {
+        var term = tip.parentElement;
+        term.style.removeProperty('--tip-shift');
+        var rect = tip.getBoundingClientRect();
+        var limit = window.innerWidth - 8;
+        var shift = 0;
+        if (rect.right > limit) shift = limit - rect.right;
+        if (rect.left + shift < 8) shift = 8 - rect.left;
+        if (shift) term.style.setProperty('--tip-shift', Math.round(shift) + 'px');
+      });
+    }
+    fitTips();
+    var fitTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(fitTimer);
+      fitTimer = setTimeout(fitTips, 200);
+    });
+  })();
+})();
+</script>
+</body>
+</html>

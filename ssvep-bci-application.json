@@ -1,0 +1,528 @@
+{
+  "meta": {
+    "title": "SSVEP 脑机接口应用系统开发学习路线",
+    "slug": "ssvep-bci-application",
+    "summary": "面向会 Python/MATLAB 基础的零基础学习者，从脑电与 SSVEP 原理、信号处理、刺激范式与解码算法，一路做到可实时运行的 SSVEP 应用系统，并完成在线实验与性能评估。",
+    "audience": "未指定（按零基础设计，已具备 Python/MATLAB 基础）",
+    "difficulty": "入门 → 进阶",
+    "duration": "约 4 个月（每周 10-15 小时）"
+  },
+  "prerequisites": [
+    {
+      "name": "Python 基础编程",
+      "description": "能读写文件、使用 NumPy 数组与基本函数/类，用于后续信号处理与系统开发。",
+      "level": "必须",
+      "mastered": false
+    },
+    {
+      "name": "MATLAB 基础",
+      "description": "能编写脚本、调用工具箱函数并绘制图形，便于复现论文与实验分析。",
+      "level": "建议",
+      "mastered": false
+    },
+    {
+      "name": "Git 与协作流程",
+      "description": "已掌握，用于管理代码与实验版本。",
+      "level": "必须",
+      "mastered": true
+    },
+    {
+      "name": "数据类型与容器",
+      "description": "已掌握，用于组织信号数据与实验结果。",
+      "level": "必须",
+      "mastered": true
+    }
+  ],
+  "stages": [
+    {
+      "title": "阶段一：脑电与 SSVEP 基础认知",
+      "goal": "能说清 SSVEP 的产生机制、典型刺激频率范围与脑电采集链路，能读懂一篇 SSVEP 综述并画出系统框图。",
+      "duration": "2-3 周",
+      "checkpoint": "提交一份 2 页笔记：包含 SSVEP 生理机制、常用刺激频率（如 6-15 Hz 及高频段）、采集设备链路图，并能解释为什么 SSVEP 适合做应用系统。",
+      "knowledge_points": [
+        {
+          "name": "脑电信号与 SSVEP 生理机制",
+          "description": "理解脑电信号的来源、节律与 SSVEP 的稳态响应原理，这是判断刺激参数与解码方案是否合理的基础。",
+          "priority": "must",
+          "practice": "用 300 字总结 SSVEP 与 P300、运动想象的区别，并列出各自适用场景。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "重点阅读脑电基础与 SSVEP 相关章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "脑电采集与电极导联",
+          "description": "掌握国际 10-20 系统、枕区电极（如 Oz、O1、O2）与参考/接地设置，决定后续信号质量与通道选择。",
+          "priority": "must",
+          "practice": "在头皮示意图上标出 8 个常用枕区与顶区电极，并说明各自对 SSVEP 的贡献。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "电极与采集系统章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "SSVEP 刺激范式与频率选择",
+          "description": "了解闪烁刺激、频率/相位编码与高频 SSVEP 的取舍，直接影响系统可用性与舒适度。",
+          "priority": "must",
+          "practice": "设计一个 4 目标频率表，说明频率间隔、相位差与避免谐波冲突的理由。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "SSVEP 范式相关章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "SSVEP 应用系统整体架构",
+          "description": "理解刺激呈现、信号采集、预处理、解码与反馈的闭环结构，是后续分模块开发的路线图。",
+          "priority": "must",
+          "practice": "画出包含刺激端、采集端、解码端与反馈端的系统框图，并标注各模块输入输出。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "系统组成与工程实现章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "SSVEP 文献阅读与实验记录",
+          "description": "学会从论文中提取刺激参数、通道数、窗长与准确率等关键信息，为复现与选型提供依据。",
+          "priority": "optional",
+          "practice": "精读 1 篇 SSVEP 综述，用表格记录 5 篇工作的频率、通道、窗长与准确率。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "文献与研究方法章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        }
+      ]
+    },
+    {
+      "title": "阶段二：脑电信号处理与特征提取",
+      "goal": "能用 Python/MATLAB 完成脑电数据的读取、滤波、分段与频谱分析，并提取 SSVEP 的频域特征。",
+      "duration": "3-4 周",
+      "checkpoint": "在公开 SSVEP 数据集上完成预处理与 FFT 分析，输出每个目标频率的功率谱图，并说明峰值位置与刺激频率的对应关系。",
+      "knowledge_points": [
+        {
+          "name": "脑电数据格式与读取",
+          "description": "掌握 EDF、GDF、MAT 等常见格式及通道、采样率、事件标记的读取方式，是处理真实数据的第一步。",
+          "priority": "must",
+          "practice": "用 MNE-Python 读取一个公开脑电文件，打印通道名、采样率与事件列表。",
+          "books": [
+            {
+              "title": "Analyzing Neural Time Series Data",
+              "author": "Mike X Cohen",
+              "edition": "第 1 版",
+              "note": "第 1-4 章：数据组织与读取",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "滤波与伪迹去除",
+          "description": "掌握带通滤波、陷波滤波与眼电伪迹处理，避免工频与低频漂移污染 SSVEP 频段。",
+          "priority": "must",
+          "practice": "对同一段数据分别做 50 Hz 陷波与 6-40 Hz 带通，比较滤波前后功率谱差异。",
+          "books": [
+            {
+              "title": "Analyzing Neural Time Series Data",
+              "author": "Mike X Cohen",
+              "edition": "第 1 版",
+              "note": "第 5-8 章：滤波与伪迹处理",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "分段、加窗与频谱分析",
+          "description": "理解窗长、窗函数与频率分辨率的关系，是 SSVEP 特征提取与后续解码精度的核心。",
+          "priority": "must",
+          "practice": "对 2 秒与 4 秒窗长分别做 FFT，比较频率分辨率与目标频率可分辨性。",
+          "books": [
+            {
+              "title": "Analyzing Neural Time Series Data",
+              "author": "Mike X Cohen",
+              "edition": "第 1 版",
+              "note": "第 9-12 章：频谱与窗函数",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "功率谱密度与信噪比估计",
+          "description": "掌握 Welch 方法与 SNR 计算，用于评估 SSVEP 响应强度并指导通道与窗长选择。",
+          "priority": "must",
+          "practice": "计算每个目标频率处的 SNR，并画出 SNR 随窗长变化的曲线。",
+          "books": [
+            {
+              "title": "Analyzing Neural Time Series Data",
+              "author": "Mike X Cohen",
+              "edition": "第 1 版",
+              "note": "第 13-16 章：功率谱与信噪比",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "空间滤波与通道选择",
+          "description": "了解枕区通道选择与共平均参考等方法，可在低通道数条件下提升 SSVEP 信噪比。",
+          "priority": "optional",
+          "practice": "比较全通道与仅枕区 4 通道的 SNR，记录差异。",
+          "books": [
+            {
+              "title": "Analyzing Neural Time Series Data",
+              "author": "Mike X Cohen",
+              "edition": "第 1 版",
+              "note": "空间滤波相关章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        }
+      ]
+    },
+    {
+      "title": "阶段三：SSVEP 解码算法与分类器",
+      "goal": "能实现并比较 CCA、FBCCA 与基于模板的 SSVEP 解码方法，在离线数据上给出准确率与信息传输率。",
+      "duration": "3-4 周",
+      "checkpoint": "在公开数据集上实现 CCA 与 FBCCA，输出不同窗长下的准确率与 ITR 对比表，并解释 FBCCA 优于 CCA 的原因。",
+      "knowledge_points": [
+        {
+          "name": "典型相关分析（CCA）",
+          "description": "掌握 CCA 的数学形式与在 SSVEP 中构造参考正弦信号的方法，是最常用的基线解码器。",
+          "priority": "must",
+          "practice": "用 NumPy 实现 CCA，对 4 目标数据分类并输出混淆矩阵。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "SSVEP 解码方法章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "滤波器组典型相关分析（FBCCA）",
+          "description": "理解子带分解与谐波加权如何提升低信噪比下的识别率，是工程系统的主流选择。",
+          "priority": "must",
+          "practice": "实现 5 个子带的 FBCCA，与 CCA 在同一数据上比较准确率。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "SSVEP 解码方法章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "模板匹配与训练型解码器",
+          "description": "了解基于个体模板与线性判别分析的方法，理解训练数据与跨被试泛化的取舍。",
+          "priority": "optional",
+          "practice": "用训练集构建模板，在测试集上比较模板匹配与 CCA 的准确率。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "分类器与模板方法章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "准确率与信息传输率（ITR）评估",
+          "description": "掌握 ITR 的计算与窗长、目标数的关系，用于客观比较不同系统方案。",
+          "priority": "must",
+          "practice": "编写 ITR 计算函数，画出准确率与 ITR 随窗长变化的曲线。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "性能评估章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "交叉验证与防数据泄漏",
+          "description": "理解按试次/按块划分数据的重要性，避免离线评估虚高。",
+          "priority": "must",
+          "practice": "设计按试次划分的 5 折交叉验证流程，并对比随机划分的结果差异。",
+          "books": [
+            {
+              "title": "Analyzing Neural Time Series Data",
+              "author": "Mike X Cohen",
+              "edition": "第 1 版",
+              "note": "统计与验证相关章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        }
+      ]
+    },
+    {
+      "title": "阶段四：刺激呈现与实时采集系统",
+      "goal": "能搭建一个可运行的刺激呈现界面，并与采集设备或模拟数据流对接，实现实时数据读取与时间同步。",
+      "duration": "3-4 周",
+      "checkpoint": "运行一个 4 目标闪烁刺激程序，同时以模拟或真实数据流实时读取脑电，并记录刺激事件与数据的时间戳对齐日志。",
+      "knowledge_points": [
+        {
+          "name": "刺激呈现与帧同步",
+          "description": "掌握闪烁频率与屏幕刷新率的匹配方法，避免频率偏差导致解码失败。",
+          "priority": "must",
+          "practice": "用 PsychoPy 实现 4 个不同频率的闪烁方块，并用光电传感器或日志验证实际频率。",
+          "books": [
+            {
+              "title": "Building Experiments in PsychoPy",
+              "author": "Jonathan Peirce、Michael MacAskill",
+              "edition": "第 2 版",
+              "note": "刺激呈现与时间控制章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "实时数据流与缓冲管理",
+          "description": "理解环形缓冲区、采样率与丢包处理，是实时系统稳定运行的关键。",
+          "priority": "must",
+          "practice": "实现一个环形缓冲区，模拟 250 Hz 数据流并验证 2 秒窗口的连续性。",
+          "books": [
+            {
+              "title": "Building Experiments in PsychoPy",
+              "author": "Jonathan Peirce、Michael MacAskill",
+              "edition": "第 2 版",
+              "note": "硬件接口与数据流章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "事件标记与时间同步",
+          "description": "掌握触发信号与软件时间戳的对齐方法，保证刺激与脑电数据可正确分段。",
+          "priority": "must",
+          "practice": "在刺激程序中发送并行口或串口触发，并记录触发时间与数据时间戳的偏差。",
+          "books": [
+            {
+              "title": "Building Experiments in PsychoPy",
+              "author": "Jonathan Peirce、Michael MacAskill",
+              "edition": "第 2 版",
+              "note": "触发与同步章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "采集设备接口与模拟数据源",
+          "description": "了解 LSL、串口或厂商 SDK 的接入方式，并能在无设备时用模拟源开发调试。",
+          "priority": "must",
+          "practice": "用 LSL 搭建一个模拟脑电发送端与接收端，验证端到端延迟。",
+          "books": [
+            {
+              "title": "Building Experiments in PsychoPy",
+              "author": "Jonathan Peirce、Michael MacAskill",
+              "edition": "第 2 版",
+              "note": "设备接口章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "界面交互与反馈设计",
+          "description": "设计目标高亮、选择确认与错误提示等反馈，提升系统可用性。",
+          "priority": "optional",
+          "practice": "为 4 目标界面加入选中高亮与 1 秒确认反馈。",
+          "books": [
+            {
+              "title": "Building Experiments in PsychoPy",
+              "author": "Jonathan Peirce、Michael MacAskill",
+              "edition": "第 2 版",
+              "note": "界面与反馈章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        }
+      ]
+    },
+    {
+      "title": "阶段五：SSVEP 应用系统集成与在线实验",
+      "goal": "能把刺激、采集、解码与反馈集成为一个可实时运行的 SSVEP 应用（如拼写器或控制界面），并完成小规模在线测试。",
+      "duration": "3-4 周",
+      "checkpoint": "演示一个 4 目标 SSVEP 拼写或控制应用，连续运行 10 分钟无崩溃，并给出在线准确率与平均选择时间。",
+      "knowledge_points": [
+        {
+          "name": "系统模块划分与进程通信",
+          "description": "掌握刺激端与解码端的解耦方式（如队列、LSL、共享内存），保证实时性与可维护性。",
+          "priority": "must",
+          "practice": "将刺激程序与解码程序拆为两个进程，通过队列传递窗口数据并记录端到端延迟。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "系统集成与工程实现章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "实时解码流水线",
+          "description": "把预处理、特征提取与分类器串成低延迟流水线，是应用系统能否实时响应的核心。",
+          "priority": "must",
+          "practice": "实现 2 秒滑动窗口的实时 FBCCA 解码，输出每次判决的置信度与耗时。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "实时处理章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "在线实验协议与校准流程",
+          "description": "设计引导、校准与正式任务流程，减少被试疲劳与误触发。",
+          "priority": "must",
+          "practice": "编写一份在线实验协议，包含校准 20 试次与正式任务 40 试次的流程。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "实验设计章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "系统性能与可用性评估",
+          "description": "掌握在线准确率、选择时间、误触发率与主观问卷的评估方法，用于迭代优化。",
+          "priority": "must",
+          "practice": "完成 1 名被试的在线测试，输出准确率、平均选择时间与误触发率报告。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "性能评估章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        },
+        {
+          "name": "日志记录与问题排查",
+          "description": "通过结构化日志定位丢包、延迟与解码错误，是系统稳定运行的保障。",
+          "priority": "optional",
+          "practice": "为系统加入日志模块，记录每试次的时间戳、置信度与判决结果，并复现一次故障排查。",
+          "books": [
+            {
+              "title": "脑机接口导论",
+              "author": "Jonathan R. Wolpaw、Elizabeth Winter Wolpaw",
+              "edition": "第 1 版",
+              "note": "工程实践章节",
+              "url": null
+            }
+          ],
+          "videos": []
+        }
+      ]
+    }
+  ],
+  "tips": [
+    "每周固定一次 30 分钟复盘：记录本周跑通的代码、失败原因与下周要验证的假设。",
+    "所有实验用 Git 分支管理，每次改动解码参数都提交一次并写清窗长、通道与准确率。",
+    "优先在公开数据集上跑通基线，再接入真实设备，避免同时调试硬件与算法。",
+    "把每个阶段的 checkpoint 做成可复现的脚本或 notebook，方便回看与写报告。",
+    "读论文时只提取刺激频率、通道数、窗长与准确率四项，先建立对比表再深入细节。"
+  ],
+  "glossary": [
+    {
+      "term": "SSVEP",
+      "brief": "稳态视觉诱发电位，注视固定频率闪烁目标时枕区产生的周期性脑电响应。"
+    },
+    {
+      "term": "CCA",
+      "brief": "典型相关分析，通过最大化两组信号相关性来识别被试注视的刺激频率。"
+    },
+    {
+      "term": "FBCCA",
+      "brief": "滤波器组典型相关分析，将信号分多个子带分别做 CCA 再融合以提升识别率。"
+    },
+    {
+      "term": "ITR",
+      "brief": "信息传输率，衡量单位时间内系统正确传输的信息量，用于比较不同方案。"
+    },
+    {
+      "term": "SNR",
+      "brief": "信噪比，目标频率处信号功率与背景噪声功率之比，反映响应强弱。"
+    },
+    {
+      "term": "LSL",
+      "brief": "Lab Streaming Layer，用于在实验设备与程序间实时传输带时间戳数据的协议。"
+    },
+    {
+      "term": "10-20 系统",
+      "brief": "国际通用的头皮电极放置标准，用比例位置标定电极点。"
+    },
+    {
+      "term": "陷波滤波",
+      "brief": "在特定频率（如 50 Hz 工频）处衰减信号的滤波器，用于去除干扰。"
+    },
+    {
+      "term": "交叉验证",
+      "brief": "将数据划分为多折轮流训练与测试，用于评估模型泛化能力。"
+    },
+    {
+      "term": "伪迹",
+      "brief": "眼动、肌电等非脑源信号，会污染脑电并影响解码结果。"
+    }
+  ],
+  "schedule": null
+}

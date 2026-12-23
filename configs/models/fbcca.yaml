@@ -1,0 +1,12 @@
+# FBCCA 基线：滤波器组 + 谐波加权，SSVEP 最常用的免训练强基线
+model:
+  name: fbcca
+  params:
+    n_harmonics: 5
+    n_bands: 5
+    low_start: 6.0
+    band_width: 8.0
+    high: 90.0
+    weight_a: 1.25
+    weight_b: 0.25
+    reg: 1.0e-6
