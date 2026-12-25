@@ -1,0 +1,155 @@
+# 全局默认配置：所有模块只读取该文件合并后的结果，禁止在代码中硬编码超参
+seed: 42
+
+paths:
+  data_root: data          # 原始/处理后数据根目录
+  outputs: outputs         # 评估结果、日志、模型产物
+
+dataset:
+  name: synthetic          # 适配器名，真实数据接入时替换（见 docs/architecture.md）
+  params:
+    n_classes: 4
+    n_channels: 8
+    srate: 250.0
+    trial_seconds: 2.2     # 含视觉潜伏期余量，保证 [tmin, tmax] 窗口落在刺激期内
+    rest_seconds: 0.8
+    n_trials_per_class: 40
+    n_subjects: 1          # 合成数据被试数；>1 时用于验证 subject/loso 切分
+    snr_db: -18.0          # 单通道信噪比，用于合成数据难度控制
+    freq_start: 8.0        # 第一个刺激频率（Hz）
+    freq_step: 1.0         # 频率间隔（Hz）
+    seed: 42
+
+preprocess:
+  notch_hz: 50.0           # 工频陷波，0 表示关闭
+  bandpass_hz: [6.0, 90.0] # 带通范围（Hz），上限会自动收敛到 0.45*采样率
+  tmin: 0.14               # 相对刺激起始的截取起点（秒），跳过视觉潜伏期
+  tmax: 2.14               # 截取终点（秒）
+  detrend: true            # 逐试次去趋势
+  normalize: true          # 逐试次逐通道 z-score
+
+model:
+  name: fbcca
+  params:
+    n_harmonics: 5
+    n_bands: 5
+    low_start: 6.0
+    band_width: 8.0
+    high: 90.0
+    weight_a: 1.25
+    weight_b: 0.25
+
+evaluation:
+  split: block             # block（被试内按块）| subject（按被试 k 折）| loso（留一被试）
+  n_folds: 4               # 按试次时间顺序分块交叉验证
+  training_scope: per_subject  # 需训练模型：per_subject（折内按被试分别训练）| pooled（合并训练）
+  trial_seconds: null      # null 表示用 epoch 时长算 ITR
+  calibration: null        # 小样本：{"n_per_class": 5, "seed": 42}；null 表示用全部训练折
+
+# 深度学习模型独立开关：默认关闭，避免无 torch 的环境在默认路径上误触发深度模型。
+# 打开方式：命令行加 --deep，或把 enabled 改为 true；未装 torch 时提示 pip install -e '.[deep]'。
+# 注意与上面的 model.*（当前选用的模型）区分：这一段只控制深度学习模型是否可用。
+models:
+  deep:
+    enabled: false         # 默认关闭；CCA/FBCCA/TRCA 与全量测试不受影响
+    weights: null          # 可选：realtime 推理用的权重文件（等价于 --weights <文件>）
+
+realtime:
+  source: replay           # replay（离线回放，默认）| lsl（需硬件）
+  window_seconds: 1.4      # 解码窗口
+  step_seconds: 0.2        # 采集块长 / 窗口滑动步长
+  trial_seconds: 2.2       # 单次刺激时长，null 表示用下一个事件截断
+  max_windows_per_trial: 8 # 单试次内最多解码窗口数
+  confidence_threshold: 0.0  # 低于该置信度不参与防抖投票（0 表示全部参与）
+  replay:
+    buffer_seconds: 30.0   # 环形缓冲容量，必须大于解码窗口
+    pace: true             # 按真实时间节奏回放（模拟在线采集）
+    speed: 1.0             # 回放倍速，1.0 = 实时
+  safety:
+    enabled: true
+    timeout_seconds: 2.0   # 距上一条指令超过该时长 -> 停车
+    low_confidence: 0.27   # 4 类时随机水平为 0.25，此处略高于随机
+    low_conf_patience: 3   # 连续 N 个低置信窗口 -> 停车
+    stop_intent: stop
+  debounce:
+    window: 5              # 多数投票滑窗长度
+    min_votes: 4           # 触发指令所需票数
+    cooldown_seconds: 1.5  # 相同指令最小间隔
+
+control:
+  mapping: [forward, left, right, stop]   # 类别下标 -> 指令
+  gateway: log             # log（仅记录）| mock（CarClient 进程内设备）| http（CarClient HTTP）
+  log_echo: true           # 是否逐条打印指令
+  car:                      # 仅 gateway=mock/http 使用；串口通道保持关闭
+    base_url: http://127.0.0.1:8099   # http 目标；环回地址可直接联调假服务器
+    token: dev-token                  # 与固件 secrets.h 的 CAR_API_KEY 一致
+    ttl_ms: 300                       # 运动指令租约，设备到期自动停车
+    action_duration_ms: 400           # 离散动作持续时长
+    timeout_s: 0.5                    # 单次 HTTP 请求超时
+    retries: 0                        # 实时链路默认不重试，避免过期指令堆积
+    allow_real_send: false            # 真实硬件下发开关：默认关闭，需报备用户确认后打开
+
+# 刺激呈现（PsychoPy）：频率集合放在 configs/stimulus/<paradigm>.yaml，运行前自动合并
+stimulus:
+  paradigm: ssvep_4class
+  outputs: outputs/stimulus
+
+  screen:
+    width_px: 1920
+    height_px: 1080
+    width_cm: 53.0           # 显示器可见宽度，用于视角换算
+    distance_cm: 60.0        # 被试眼-屏距离
+    nominal_refresh_hz: 60.0 # 标称刷新率，必须由 `stimulus check` 实测确认
+    refresh_check_frames: 600
+    fullscreen: false
+    screen_index: 0
+    background_rgb: [0, 0, 0]
+    stim_on_rgb: [255, 255, 255]   # 闪烁「亮」帧
+    stim_off_rgb: [60, 60, 60]     # 闪烁「暗」帧
+    cue_rgb: [0, 220, 0]           # 目标提示框
+
+  layout:
+    rows: 1
+    cols: 4
+    block_size_deg: 5.0
+    gap_deg: 2.0
+    fixation: true
+
+  timing:
+    pre_seconds: 0.5         # 注视点（所有块静止）
+    cue_seconds: 0.6         # 目标提示（目标块描边）
+    stim_seconds: 2.5        # 闪烁时长，必须覆盖解码窗口（preprocess.tmax = 2.14 s）
+    iti_seconds: 1.0         # 试次间隔（空屏）
+    warmup_frames: 60        # 预热帧，丢弃首帧抖动
+
+  trials:
+    blocks: 2
+    repeats_per_block: 2     # 每块内每类重复次数 -> 试次数 = blocks * repeats * n_classes
+    shuffle: true
+    seed: 42
+
+  trigger:
+    backend: mock            # parallel | serial | mock
+    class_code_base: 100     # 刺激起始码 = base + label
+    offset_code_base: 200    # 刺激结束码 = base + label
+    unlabeled_onset_code: 120
+    event_codes:
+      experiment_start: 1
+      block_start: 2
+      cue_onset: 3
+      rest_start: 5
+      block_end: 6
+      experiment_end: 7
+      abort: 8
+      sync_pulse: 255
+    parallel:
+      address: 0x0378
+      pulse_frames: 1        # 持续帧数，之后自动复位为 0
+    serial:
+      port: /dev/ttyUSB0
+      baud: 115200
+      binary: false          # false: 十进制 ASCII + 终止符；true: 单字节
+      terminating: "\n"
+    mock:
+      synchronous: true      # true 模拟并口（flip 回调内发送），false 模拟串口（flip 后发送）
+      write_latency_ms: 0.0

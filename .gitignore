@@ -7,13 +7,23 @@ build/
 dist/
 .pytest_cache/
 
-# 数据与产物（保留目录结构，不提交内容）
-data/raw/*
-data/processed/*
-data/external/*
-!data/**/.gitkeep
-outputs/*
-!outputs/.gitkeep
+# 工程层数据与产物（保留目录结构，不提交内容）
+workplace/data/raw/*
+workplace/data/processed/*
+workplace/data/external/*
+!workplace/data/**/.gitkeep
+workplace/outputs/*
+!workplace/outputs/.gitkeep
+
+# 采集工具的运行时导出（二进制与数据均不入库）
+tools/bhb-eegsuite/offlinedata/
+
+# ESP32 固件：密钥与 PlatformIO 构建产物禁止入库
+workplace/firmware/esp32-car/include/secrets.h
+workplace/firmware/esp32-car/.pio/
+workplace/firmware/esp32-car/*.bin
+workplace/firmware/esp32-car/*.elf
+workplace/firmware/esp32-car/*.map
 
 # 编辑器/系统
 .idea/

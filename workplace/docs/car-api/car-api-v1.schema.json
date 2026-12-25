@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ssvep-bci.local/car-api/v1/command.schema.json",
+  "title": "Car Control Protocol v1 - Command Envelope",
+  "description": "主机 -> 设备 指令信封。传输无关：HTTP/JSON body 或串口 JSON 行。",
+  "type": "object",
+  "required": ["v", "seq", "type"],
+  "additionalProperties": false,
+  "properties": {
+    "v": {
+      "const": 1,
+      "description": "协议版本"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647,
+      "description": "单调递增序号"
+    },
+    "type": {
+      "enum": ["drive", "action", "stop", "ping", "config.set"]
+    },
+    "ttl_ms": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000,
+      "description": "指令有效期；drive/action 必填，stop/ping/config.set 可选"
+    },
+    "ts": {
+      "type": "integer",
+      "description": "主机发送时刻 Unix ms，仅诊断用，不用于安全判断"
+    },
+    "params": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {"type": {"enum": ["drive", "action"]}},
+        "required": ["type"]
+      },
+      "then": {
+        "required": ["ttl_ms", "params"]
+      }
+    },
+    {
+      "if": {
+        "properties": {"type": {"const": "drive"}},
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {"params": {"$ref": "#/$defs/driveParams"}}
+      }
+    },
+    {
+      "if": {
+        "properties": {"type": {"const": "action"}},
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {"params": {"$ref": "#/$defs/actionParams"}}
+      }
+    },
+    {
+      "if": {
+        "properties": {"type": {"const": "stop"}},
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {"params": {"$ref": "#/$defs/stopParams"}}
+      }
+    },
+    {
+      "if": {
+        "properties": {"type": {"const": "config.set"}},
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {"params": {"$ref": "#/$defs/configParams"}}
+      }
+    }
+  ],
+  "$defs": {
+    "driveParams": {
+      "type": "object",
+      "required": ["linear", "angular"],
+      "additionalProperties": false,
+      "properties": {
+        "linear": {"type": "number", "minimum": -1, "maximum": 1},
+        "angular": {"type": "number", "minimum": -1, "maximum": 1}
+      }
+    },
+    "actionParams": {
+      "type": "object",
+      "required": ["action"],
+      "additionalProperties": false,
+      "properties": {
+        "action": {"enum": ["forward", "left", "right", "stop"]},
+        "duration_ms": {"type": "integer", "minimum": 1, "maximum": 5000},
+        "speed": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "stopParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reason": {"type": "string", "maxLength": 32}
+      }
+    },
+    "configParams": {
+      "type": "object",
+      "required": ["patch"],
+      "additionalProperties": false,
+      "properties": {
+        "patch": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_linear": {"type": "number", "minimum": 0.05, "maximum": 1.5},
+            "max_angular": {"type": "number", "minimum": 0.2, "maximum": 5.0},
+            "max_accel_linear": {"type": "number", "minimum": 0.2, "maximum": 5.0},
+            "max_accel_angular": {"type": "number", "minimum": 0.5, "maximum": 15.0},
+            "watchdog_ms": {"type": "integer", "minimum": 100, "maximum": 5000},
+            "action_duration_ms": {"type": "integer", "minimum": 50, "maximum": 5000},
+            "action_speed": {"type": "number", "minimum": 0.05, "maximum": 1.0},
+            "turn_in_place": {"type": "boolean"}
+          }
+        }
+      }
+    }
+  }
+}

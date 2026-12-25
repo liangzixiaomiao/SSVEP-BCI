@@ -1,0 +1,44 @@
+# 自采数据（项目导入契约 v1）参数片段 —— 小样本路线
+#
+# 真实导出（offlinedata/YYYYMMDD/<session>/raw_float32.bin + meta.json）先经导入脚本转换：
+#   python scripts/import_bhb_offline.py --source <会话目录> --psychopy-log <PsychoPy 日志> \
+#       --protocol <协议 json> --subject <sub-01> --out data/raw/selfcollected
+# 目录契约（适配器消费，见 src/ssvep/data/bhb.py）：
+#   data/raw/selfcollected/<subject>/<session>/
+#       eeg.npy     (n_channels, n_samples) µV
+#       meta.json   srate / ch_names / unit=uV / freqs / phases / event_codes / trial_seconds
+#       events.csv  onset_sample,label[,trigger_code]，onset 必须是整数样点
+# 校验：python -m ssvep data check --config configs/datasets/selfcollected.yaml
+#
+# 小样本约定（详见 docs/data-layer.md 第 4 节）：
+#   - 校准集与测试集必须来自不同 block，绝不允许同一试次既校准又测试；
+#   - 需要训练的模型（TRCA/EEGNet）用 calibration.n_per_class 限定每类校准试次；
+#   - 正则化优先用“收缩协方差/子带集成”而不是加大网络容量；
+#   - 自采数据量小，指标必须按 block 折报告，不给单次划分的点估计。
+# 本文件是片段：继承 configs/default.yaml，只覆盖下面出现的字段。
+include: ../default.yaml
+
+dataset:
+  name: bhb
+  params:
+    root: data/raw/selfcollected
+    subjects: null            # null=全部受试者
+    sessions: null            # null=全部会话
+    channels: null            # null=全部通道；或 ["O1", "OZ", "O2"]
+    freqs: null               # null=全部类别；或频率子集
+    strict: true              # 严格校验 trigger：乱序/越界/码表不一致直接报错
+
+preprocess:
+  notch_hz: 50.0
+  bandpass_hz: [6.0, 90.0]
+  tmin: 0.14
+  tmax: 1.64                  # 1.5 s 窗口：小样本+短刺激的折中，需与在线窗口一致
+
+evaluation:
+  split: block
+  n_folds: 2                  # 小样本：留一块做测试，其余训练
+  training_scope: per_subject # 每个受试者单独训练，禁止跨被试池化
+  trial_seconds: 1.5
+  calibration:
+    n_per_class: 4            # 每类 4 个校准试次（按类分层，来自训练折）
+    seed: 42
